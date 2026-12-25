@@ -143,6 +143,10 @@ namespace Foldcord.Installer
             var app = IOPath.Combine(res, "app");
             var previousApp = IOPath.Combine(res, "_lolcord_previous_app");
 
+            // Validate Discord's original payload before moving any existing client files.
+            if (File.Exists(asar) && !File.Exists(backup)) File.Move(asar, backup);
+            if (!File.Exists(backup)) throw new Exception(b.Name + " looks damaged: app.asar is missing. Reinstall Discord and try again.");
+
             // Preserve an existing client bootstrap (including CloudCord) so the user can
             // switch back by uninstalling Lolcord. Never overwrite an earlier backup.
             if (Directory.Exists(app) && !b.IsInstalled)
@@ -151,9 +155,6 @@ namespace Foldcord.Installer
                     throw new Exception("A saved client backup already exists. Remove Lolcord first to restore it before switching again.");
                 Directory.Move(app, previousApp);
             }
-
-            if (File.Exists(asar) && !File.Exists(backup)) File.Move(asar, backup);
-            if (!File.Exists(backup)) throw new Exception(b.Name + " looks damaged: app.asar is missing. Reinstall Discord and try again.");
 
             Directory.CreateDirectory(app);
             var asarPath = AsarPath.Replace('\\', '/');

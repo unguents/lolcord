@@ -59,7 +59,9 @@ namespace Foldcord.Installer
             {
                 if (!Exists) return false;
                 var index = IOPath.Combine(Resources, "app", "index.js");
-                return File.Exists(index) && File.ReadAllText(index).Contains("Lolcord");
+                if (!File.Exists(index)) return false;
+                var bootstrap = File.ReadAllText(index).Replace('\\', '/');
+                return bootstrap.IndexOf(Core.AsarPath.Replace('\\', '/'), StringComparison.OrdinalIgnoreCase) >= 0;
             }
         }
 
@@ -69,7 +71,7 @@ namespace Foldcord.Installer
             {
                 if (!Exists) return false;
                 var index = IOPath.Combine(Resources, "app", "index.js");
-                return File.Exists(index) && !File.ReadAllText(index).Contains("Lolcord");
+                return File.Exists(index) && !IsInstalled;
             }
         }
     }
@@ -470,7 +472,7 @@ namespace Foldcord.Installer
             }
             else if (safeFound.Count == 0)
             {
-                stack.Children.Add(Card(new TextBlock { Text = "CloudCord is installed on Discord Stable. It has been protected. Install Discord PTB or Canary to use Lolcord separately.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
+                stack.Children.Add(Card(new TextBlock { Text = "An existing Discord client is installed here, so this installation is protected. Install Discord PTB or Canary to use Lolcord separately.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
             }
             var i = 0;
             foreach (var b in found)

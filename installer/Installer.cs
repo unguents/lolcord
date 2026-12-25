@@ -463,7 +463,7 @@ namespace Foldcord.Installer
             stack.Children.Add(new TextBlock { Text = "Choose where to install", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = MutedBrush, Margin = new Thickness(4, 0, 0, 10) });
 
             var found = builds.Where(b => b.Exists).ToList();
-            var safeFound = found.Where(b => !b.IsCloudCordInstalled).ToList();
+            var safeFound = found.Where(b => !b.IsOtherClientInstalled).ToList();
             if (found.Count == 0)
             {
                 stack.Children.Add(Card(new TextBlock { Text = "Discord isn't installed yet. Install Discord first, then run this again.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
@@ -476,14 +476,14 @@ namespace Foldcord.Installer
             foreach (var b in found)
             {
                 var row = new DockPanel();
-                var box = new CheckBox { IsChecked = !b.IsCloudCordInstalled && b == safeFound.FirstOrDefault(), IsEnabled = !b.IsCloudCordInstalled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand, Template = CheckTemplate() };
+                var box = new CheckBox { IsChecked = !b.IsOtherClientInstalled && b == safeFound.FirstOrDefault(), IsEnabled = !b.IsOtherClientInstalled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand, Template = CheckTemplate() };
                 picks[b] = box;
                 DockPanel.SetDock(box, Dock.Left);
                 row.Children.Add(box);
                 var status = new TextBlock
                 {
-                    Text = b.IsCloudCordInstalled ? "● Existing client detected — protected" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
-                    Foreground = b.IsCloudCordInstalled ? new SolidColorBrush(Color.FromRgb(255, 190, 90)) : (b.IsInstalled ? new SolidColorBrush(Color.FromRgb(87, 242, 135)) : MutedBrush),
+                    Text = b.IsOtherClientInstalled ? "● Existing client detected — protected" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
+                    Foreground = b.IsOtherClientInstalled ? new SolidColorBrush(Color.FromRgb(255, 190, 90)) : (b.IsInstalled ? new SolidColorBrush(Color.FromRgb(87, 242, 135)) : MutedBrush),
                     FontSize = 13, VerticalAlignment = VerticalAlignment.Center
                 };
                 DockPanel.SetDock(status, Dock.Right);

@@ -89,7 +89,7 @@ interface SettingsLayoutBuilder {
 const settings = definePluginSettings({
     settingsLocation: {
         type: OptionType.SELECT,
-        description: "Where to put the Foldcord settings section",
+        description: "Where to put the Lolcord settings section",
         options: [
             { label: "At the very top", value: "top" },
             { label: "Above Billing section", value: "aboveNitro", default: true },
@@ -101,7 +101,7 @@ const settings = definePluginSettings({
     },
     includeVencordInfoWhenCopying: {
         type: OptionType.BOOLEAN,
-        description: "Also copy Foldcord info (Foldcord, Electron, Chromium) when clicking the version info in the bottom left area of the Settings page",
+        description: "Also copy Lolcord info (Lolcord, Electron, Chromium) when clicking the version info in the bottom left area of the Settings page",
         default: true
     }
 });
@@ -181,11 +181,11 @@ export default definePlugin({
         const { buildEntry } = this;
 
         const equicordEntries: SettingsLayoutNode[] = [
-            // Foldcord: two entries, Foldcord and Addons, each with sub-tabs
+            // Lolcord: two entries, Lolcord and Addons, each with sub-tabs
             buildEntry({
                 key: "foldcord_main",
-                title: "Foldcord",
-                panelTitle: "Foldcord",
+                title: "Lolcord",
+                panelTitle: "Lolcord",
                 Component: FoldcordTab,
                 Icon: FoldcordIcon
             }),
@@ -201,7 +201,7 @@ export default definePlugin({
         const equicordSection: SettingsLayoutNode = {
             key: "equicord_section",
             type: LayoutTypes.SECTION,
-            useTitle: () => "Foldcord Settings",
+            useTitle: () => "Lolcord Settings",
             buildLayout: () => equicordEntries
         };
 
@@ -267,7 +267,7 @@ export default definePlugin({
     getInfoRows() {
         const { electronVersion, chromiumVersion, getVersionInfo } = this;
 
-        const rows = [`Foldcord ${gitHashShort}${getVersionInfo()}`];
+        const rows = [`Lolcord ${gitHashShort}${getVersionInfo()}`];
 
         if (electronVersion) rows.push(`Electron ${electronVersion}`);
         if (chromiumVersion) rows.push(`Chromium ${chromiumVersion}`);

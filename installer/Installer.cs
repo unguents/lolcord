@@ -63,13 +63,13 @@ namespace Foldcord.Installer
             }
         }
 
-        public bool IsCloudCordInstalled
+        public bool IsOtherClientInstalled
         {
             get
             {
                 if (!Exists) return false;
                 var index = IOPath.Combine(Resources, "app", "index.js");
-                return File.Exists(index) && File.ReadAllText(index).IndexOf("CloudCord", StringComparison.OrdinalIgnoreCase) >= 0;
+                return File.Exists(index) && !File.ReadAllText(index).Contains("Lolcord");
             }
         }
     }
@@ -482,7 +482,7 @@ namespace Foldcord.Installer
                 row.Children.Add(box);
                 var status = new TextBlock
                 {
-                    Text = b.IsCloudCordInstalled ? "● CloudCord detected — protected" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
+                    Text = b.IsCloudCordInstalled ? "● Existing client detected — protected" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
                     Foreground = b.IsCloudCordInstalled ? new SolidColorBrush(Color.FromRgb(255, 190, 90)) : (b.IsInstalled ? new SolidColorBrush(Color.FromRgb(87, 242, 135)) : MutedBrush),
                     FontSize = 13, VerticalAlignment = VerticalAlignment.Center
                 };

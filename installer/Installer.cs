@@ -75,10 +75,6 @@ namespace Foldcord.Installer
             }
         }
 
-        public string PreviousClientApp
-        {
-            get { return IOPath.Combine(Resources, "_lolcord_previous_app"); }
-        }
     }
 
     public static class Core

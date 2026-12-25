@@ -162,11 +162,11 @@ namespace Foldcord.Installer
                 "const __lolcordLog = (name, value) => { try { __lolcordFs.appendFileSync(__lolcordPath.join(__dirname, name), new Date().toISOString() + \"\\n\" + value + \"\\n\\n\"); return true; } catch (writeError) { console.error(\"[Lolcord] diagnostic write failed\", writeError); return false; } };\n" +
                 "__lolcordLog(\"lolcord-bootstrap-started.log\", \"Bootstrap executed\");\n" +
                 "try {\n" +
-                "    require(\"ASARPATH\");\n" +
+                "    require(\"" + asarPath + "\");\n" +
                 "} catch (e) {\n" +
                 "    const detail = e && e.stack ? e.stack : String(e);\n" +
                 "    __lolcordLog(\"lolcord-load-error.log\", detail);\n" +
-                "    try { __lolcordFs.appendFileSync(__lolcordPath.join(__lolcordPath.dirname(\"ASARPATH\"), \"load-error.log\"), new Date().toISOString() + \"\\n\" + detail + \"\\n\\n\"); } catch (logError) { console.error(\"[Lolcord] could not write roaming load-error.log\", logError); }\n" +
+                "    try { __lolcordFs.appendFileSync(__lolcordPath.join(__lolcordPath.dirname(\"" + asarPath + "\"), \"load-error.log\"), new Date().toISOString() + \"\\n\" + detail + \"\\n\\n\"); } catch (logError) { console.error(\"[Lolcord] could not write roaming load-error.log\", logError); }\n" +
                 "    console.error(\"[Lolcord] failed to load, starting Discord without it\", e);\n" +
                 "    const asar = __lolcordPath.join(__dirname, \"..\", \"_app.asar\");\n" +
                 "    require(\"electron\").app.setAppPath(asar);\n" +

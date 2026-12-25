@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 FW=/c/Windows/Microsoft.NET/Framework64/v4.0.30319
-ASAR=out/foldcord.asar
+ASAR=out/lolcord.asar
 OUT=out
 mkdir -p "$OUT"
 
@@ -24,7 +24,7 @@ rm -rf "$OUT/lean"
     -win32icon:icon.ico \
     -r:"$FW/WPF/PresentationCore.dll" -r:"$FW/WPF/PresentationFramework.dll" -r:"$FW/WPF/WindowsBase.dll" \
     -r:"$FW/System.Xaml.dll" -r:System.dll -r:System.Core.dll \
-    -resource:"$ASAR",foldcord.asar \
+    -resource:"$ASAR",lolcord.asar \
     -resource:../branding/lolcord-mark.png,logo.png \
     Installer.cs
 

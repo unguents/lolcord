@@ -160,6 +160,10 @@ namespace Foldcord.Installer
                 "try {\n" +
                 "    require(\"" + asarPath + "\");\n" +
                 "} catch (e) {\n" +
+                "    try {\n" +
+                "        const fs = require(\"fs\");\n" +
+                "        fs.appendFileSync(require(\"path\").join(require(\"path\").dirname(\""+ asarPath +"\"), \"load-error.log\"), new Date().toISOString() + \"\\n\" + (e && e.stack ? e.stack : String(e)) + \"\\n\\n\");\n" +
+                "    } catch (logError) { console.error(\"[Lolcord] could not write load-error.log\", logError); }\n" +
                 "    console.error(\"[Lolcord] failed to load, starting Discord without it\", e);\n" +
                 "    const path = require(\"path\");\n" +
                 "    const asar = path.join(__dirname, \"..\", \"_app.asar\");\n" +

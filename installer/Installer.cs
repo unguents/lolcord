@@ -157,16 +157,18 @@ namespace Foldcord.Installer
             // If Lolcord can't load, start plain Discord instead of showing a crash dialog.
             File.WriteAllText(IOPath.Combine(app, "index.js"),
                 "// Lolcord\n" +
+                "const __lolcordFs = require(\"fs\");\n" +
+                "const __lolcordPath = require(\"path\");\n" +
+                "const __lolcordLog = (name, value) => { try { __lolcordFs.appendFileSync(__lolcordPath.join(__dirname, name), new Date().toISOString() + \"\\n\" + value + \"\\n\\n\"); return true; } catch (writeError) { console.error(\"[Lolcord] diagnostic write failed\", writeError); return false; } };\n" +
+                "__lolcordLog(\"lolcord-bootstrap-started.log\", \"Bootstrap executed\");\n" +
                 "try {\n" +
-                "    require(\"" + asarPath + "\");\n" +
+                "    require(\"ASARPATH\");\n" +
                 "} catch (e) {\n" +
-                "    try {\n" +
-                "        const fs = require(\"fs\");\n" +
-                "        fs.appendFileSync(require(\"path\").join(require(\"path\").dirname(\""+ asarPath +"\"), \"load-error.log\"), new Date().toISOString() + \"\\n\" + (e && e.stack ? e.stack : String(e)) + \"\\n\\n\");\n" +
-                "    } catch (logError) { console.error(\"[Lolcord] could not write load-error.log\", logError); }\n" +
+                "    const detail = e && e.stack ? e.stack : String(e);\n" +
+                "    __lolcordLog(\"lolcord-load-error.log\", detail);\n" +
+                "    try { __lolcordFs.appendFileSync(__lolcordPath.join(__lolcordPath.dirname(\"ASARPATH\"), \"load-error.log\"), new Date().toISOString() + \"\\n\" + detail + \"\\n\\n\"); } catch (logError) { console.error(\"[Lolcord] could not write roaming load-error.log\", logError); }\n" +
                 "    console.error(\"[Lolcord] failed to load, starting Discord without it\", e);\n" +
-                "    const path = require(\"path\");\n" +
-                "    const asar = path.join(__dirname, \"..\", \"_app.asar\");\n" +
+                "    const asar = __lolcordPath.join(__dirname, \"..\", \"_app.asar\");\n" +
                 "    require(\"electron\").app.setAppPath(asar);\n" +
                 "    require(asar);\n" +
                 "}\n");

@@ -145,8 +145,7 @@ namespace Foldcord.Installer
 
             // Preserve an existing client bootstrap (including CloudCord) so the user can
             // switch back by uninstalling Lolcord. Never overwrite an earlier backup.
-            if (Directory.Exists(app) && !File.Exists(IOPath.Combine(app, "index.js")) ||
-                Directory.Exists(app) && !File.ReadAllText(IOPath.Combine(app, "index.js")).Contains(AsarPath))
+            if (Directory.Exists(app) && !b.IsInstalled)
             {
                 if (Directory.Exists(previousApp))
                     throw new Exception("A saved client backup already exists. Remove Lolcord first to restore it before switching again.");

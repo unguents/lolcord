@@ -5,6 +5,9 @@ on:
         branches:
             - main
             - dev
+    push:
+        branches:
+            - main
     workflow_dispatch:
 
 permissions:
@@ -37,3 +40,13 @@ jobs:
                   if (!(Test-Path "installer/out/desktop.asar")) {
                       throw "desktop.asar was not produced."
                   }
+
+            - name: Upload Windows installer artifacts
+              uses: actions/upload-artifact@v4
+              with:
+                  name: Lolcord-Windows-${{ github.sha }}
+                  path: |
+                      installer/out/LolcordInstaller.exe
+                      installer/out/desktop.asar
+                  if-no-files-found: error
+                  retention-days: 14

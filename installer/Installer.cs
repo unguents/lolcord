@@ -70,9 +70,14 @@ namespace Foldcord.Installer
             get
             {
                 if (!Exists) return false;
-                var index = IOPath.Combine(Resources, "app", "index.js");
-                return File.Exists(index) && !IsInstalled;
+                var app = IOPath.Combine(Resources, "app");
+                return Directory.Exists(app) && !IsInstalled;
             }
+        }
+
+        public string PreviousClientApp
+        {
+            get { return IOPath.Combine(Resources, "_lolcord_previous_app"); }
         }
     }
 
@@ -136,6 +141,17 @@ namespace Foldcord.Installer
             var asar = IOPath.Combine(res, "app.asar");
             var backup = IOPath.Combine(res, "_app.asar");
             var app = IOPath.Combine(res, "app");
+            var previousApp = IOPath.Combine(res, "_lolcord_previous_app");
+
+            // Preserve an existing client bootstrap (including CloudCord) so the user can
+            // switch back by uninstalling Lolcord. Never overwrite an earlier backup.
+            if (Directory.Exists(app) && !File.Exists(IOPath.Combine(app, "index.js")) ||
+                Directory.Exists(app) && !File.ReadAllText(IOPath.Combine(app, "index.js")).Contains(AsarPath))
+            {
+                if (Directory.Exists(previousApp))
+                    throw new Exception("A saved client backup already exists. Remove Lolcord first to restore it before switching again.");
+                Directory.Move(app, previousApp);
+            }
 
             if (File.Exists(asar) && !File.Exists(backup)) File.Move(asar, backup);
             if (!File.Exists(backup)) throw new Exception(b.Name + " looks damaged: app.asar is missing. Reinstall Discord and try again.");
@@ -163,8 +179,15 @@ namespace Foldcord.Installer
             var asar = IOPath.Combine(res, "app.asar");
             var backup = IOPath.Combine(res, "_app.asar");
             var app = IOPath.Combine(res, "app");
+            var previousApp = IOPath.Combine(res, "_lolcord_previous_app");
             if (Directory.Exists(app)) Directory.Delete(app, true);
-            if (File.Exists(backup) && !File.Exists(asar)) File.Move(backup, asar);
+
+            // Restore the exact previous app folder first. Keep _app.asar in place because
+            // an existing modded client may rely on that original backup layout.
+            if (Directory.Exists(previousApp))
+                Directory.Move(previousApp, app);
+            else if (File.Exists(backup) && !File.Exists(asar))
+                File.Move(backup, asar);
         }
 
         public static void Launch(DiscordBuild b)
@@ -465,26 +488,28 @@ namespace Foldcord.Installer
             stack.Children.Add(new TextBlock { Text = "Choose where to install", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = MutedBrush, Margin = new Thickness(4, 0, 0, 10) });
 
             var found = builds.Where(b => b.Exists).ToList();
-            var safeFound = found.Where(b => !b.IsOtherClientInstalled).ToList();
+            // Existing clients can be switched safely: Inject() saves their app folder
+            // before installing Lolcord, and Remove() restores it.
+            var safeFound = found;
             if (found.Count == 0)
             {
                 stack.Children.Add(Card(new TextBlock { Text = "Discord isn't installed yet. Install Discord first, then run this again.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
             }
-            else if (safeFound.Count == 0)
+            else if (found.Any(b => b.IsOtherClientInstalled))
             {
-                stack.Children.Add(Card(new TextBlock { Text = "An existing Discord client is installed here, so this installation is protected. Install Discord PTB or Canary to use Lolcord separately.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
+                stack.Children.Add(Card(new TextBlock { Text = "An existing client was detected. Lolcord will save its app files so you can switch back later using Uninstall. Your existing client data folder is left untouched.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
             }
             var i = 0;
             foreach (var b in found)
             {
                 var row = new DockPanel();
-                var box = new CheckBox { IsChecked = !b.IsOtherClientInstalled && b == safeFound.FirstOrDefault(), IsEnabled = !b.IsOtherClientInstalled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand, Template = CheckTemplate() };
+                var box = new CheckBox { IsChecked = b == safeFound.FirstOrDefault(), IsEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand, Template = CheckTemplate() };
                 picks[b] = box;
                 DockPanel.SetDock(box, Dock.Left);
                 row.Children.Add(box);
                 var status = new TextBlock
                 {
-                    Text = b.IsOtherClientInstalled ? "● Existing client detected — protected" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
+                    Text = b.IsOtherClientInstalled ? "● Existing client — backup before switching" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
                     Foreground = b.IsOtherClientInstalled ? new SolidColorBrush(Color.FromRgb(255, 190, 90)) : (b.IsInstalled ? new SolidColorBrush(Color.FromRgb(87, 242, 135)) : MutedBrush),
                     FontSize = 13, VerticalAlignment = VerticalAlignment.Center
                 };
@@ -501,10 +526,13 @@ namespace Foldcord.Installer
             }
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-            var uninstall = GhostButton("Uninstall", () => Run(false));
+            var selectedBuilds = picks.Where(p => p.Value.IsChecked == true).Select(p => p.Key).ToList();
+            var uninstall = GhostButton("Uninstall / Restore", () => Run(false));
+            uninstall.IsEnabled = selectedBuilds.Any(b => b.IsInstalled);
             uninstall.Margin = new Thickness(0, 0, 10, 0);
             buttons.Children.Add(uninstall);
-            buttons.Children.Add(PrimaryButton(safeFound.Any(b => b.IsInstalled) ? "Repair / Update" : "Install Lolcord", () => Run(true)));
+            var selectedHasOtherClient = selectedBuilds.Any(b => b.IsOtherClientInstalled);
+            buttons.Children.Add(PrimaryButton(selectedBuilds.Any(b => b.IsInstalled) ? "Repair / Update" : (selectedHasOtherClient ? "Switch to Lolcord" : "Install Lolcord"), () => Run(true)));
             if (found.Count > 0) stack.Children.Add(buttons);
 
             SetPanel(stack);
@@ -551,7 +579,8 @@ namespace Foldcord.Installer
 
         void Run(bool install)
         {
-            var targets = picks.Where(p => p.Value.IsChecked == true).Select(p => p.Key).ToList();
+            var selected = picks.Where(p => p.Value.IsChecked == true).Select(p => p.Key).ToList();
+            var targets = install ? selected : selected.Where(b => b.IsInstalled).ToList();
             if (targets.Count == 0) return;
 
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 70), Width = 520 };

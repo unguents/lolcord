@@ -59,7 +59,17 @@ namespace Foldcord.Installer
             {
                 if (!Exists) return false;
                 var index = IOPath.Combine(Resources, "app", "index.js");
-                return File.Exists(index) && (File.ReadAllText(index).Contains("Lolcord") || File.ReadAllText(index).Contains("Foldcord"));
+                return File.Exists(index) && File.ReadAllText(index).Contains("Lolcord");
+            }
+        }
+
+        public bool IsCloudCordInstalled
+        {
+            get
+            {
+                if (!Exists) return false;
+                var index = IOPath.Combine(Resources, "app", "index.js");
+                return File.Exists(index) && File.ReadAllText(index).IndexOf("CloudCord", StringComparison.OrdinalIgnoreCase) >= 0;
             }
         }
     }
@@ -67,10 +77,10 @@ namespace Foldcord.Installer
     public static class Core
     {
         static readonly string DataDir = IOPath.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Foldcord");
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Lolcord");
 
         // Lolcord ships as one asar so its built-in updater can replace it from GitHub Releases.
-        public static readonly string AsarPath = IOPath.Combine(DataDir, "foldcord.asar");
+        public static readonly string AsarPath = IOPath.Combine(DataDir, "lolcord.asar");
 
         public static List<DiscordBuild> FindBuilds()
         {
@@ -85,9 +95,9 @@ namespace Foldcord.Installer
         public static void WriteDist()
         {
             Directory.CreateDirectory(DataDir);
-            using (var src = Assembly.GetExecutingAssembly().GetManifestResourceStream("foldcord.asar"))
+            using (var src = Assembly.GetExecutingAssembly().GetManifestResourceStream("lolcord.asar"))
             {
-                if (src == null) throw new Exception("Installer is missing foldcord.asar");
+                if (src == null) throw new Exception("Installer is missing lolcord.asar");
                 // Write next to it, then swap, so Discord never sees a half-written file.
                 var tmp = AsarPath + ".new";
                 using (var dst = File.Create(tmp)) src.CopyTo(dst);
@@ -453,22 +463,27 @@ namespace Foldcord.Installer
             stack.Children.Add(new TextBlock { Text = "Choose where to install", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = MutedBrush, Margin = new Thickness(4, 0, 0, 10) });
 
             var found = builds.Where(b => b.Exists).ToList();
+            var safeFound = found.Where(b => !b.IsCloudCordInstalled).ToList();
             if (found.Count == 0)
             {
                 stack.Children.Add(Card(new TextBlock { Text = "Discord isn't installed yet. Install Discord first, then run this again.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
+            }
+            else if (safeFound.Count == 0)
+            {
+                stack.Children.Add(Card(new TextBlock { Text = "CloudCord is installed on Discord Stable. It has been protected. Install Discord PTB or Canary to use Lolcord separately.", Foreground = TextBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap }));
             }
             var i = 0;
             foreach (var b in found)
             {
                 var row = new DockPanel();
-                var box = new CheckBox { IsChecked = i == 0, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand, Template = CheckTemplate() };
+                var box = new CheckBox { IsChecked = !b.IsCloudCordInstalled && b == safeFound.FirstOrDefault(), IsEnabled = !b.IsCloudCordInstalled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0), Cursor = Cursors.Hand, Template = CheckTemplate() };
                 picks[b] = box;
                 DockPanel.SetDock(box, Dock.Left);
                 row.Children.Add(box);
                 var status = new TextBlock
                 {
-                    Text = b.IsInstalled ? "● Lolcord installed" : "Not installed",
-                    Foreground = b.IsInstalled ? new SolidColorBrush(Color.FromRgb(87, 242, 135)) : MutedBrush,
+                    Text = b.IsCloudCordInstalled ? "● CloudCord detected — protected" : (b.IsInstalled ? "● Lolcord installed" : "Not installed"),
+                    Foreground = b.IsCloudCordInstalled ? new SolidColorBrush(Color.FromRgb(255, 190, 90)) : (b.IsInstalled ? new SolidColorBrush(Color.FromRgb(87, 242, 135)) : MutedBrush),
                     FontSize = 13, VerticalAlignment = VerticalAlignment.Center
                 };
                 DockPanel.SetDock(status, Dock.Right);
@@ -476,7 +491,7 @@ namespace Foldcord.Installer
                 row.Children.Add(new TextBlock { Text = b.Name, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = TextBrush, VerticalAlignment = VerticalAlignment.Center });
                 var card = Card(row);
                 card.Cursor = Cursors.Hand;
-                card.MouseLeftButtonUp += (s, e) => { box.IsChecked = !(box.IsChecked ?? false); };
+                card.MouseLeftButtonUp += (s, e) => { if (box.IsEnabled) box.IsChecked = !(box.IsChecked ?? false); };
                 card.Margin = new Thickness(0, 0, 0, 8);
                 stack.Children.Add(card);
                 FadeIn(card, 200 + i * 90);
@@ -487,7 +502,7 @@ namespace Foldcord.Installer
             var uninstall = GhostButton("Uninstall", () => Run(false));
             uninstall.Margin = new Thickness(0, 0, 10, 0);
             buttons.Children.Add(uninstall);
-            buttons.Children.Add(PrimaryButton(found.Any(b => b.IsInstalled) ? "Repair / Update" : "Install Lolcord", () => Run(true)));
+            buttons.Children.Add(PrimaryButton(safeFound.Any(b => b.IsInstalled) ? "Repair / Update" : "Install Lolcord", () => Run(true)));
             if (found.Count > 0) stack.Children.Add(buttons);
 
             SetPanel(stack);
@@ -562,7 +577,7 @@ namespace Foldcord.Installer
                 try
                 {
                     System.Threading.Thread.Sleep(350);
-                    // Every Discord build loads the same legacy foldcord.asar, so close them all before
+                    // Close Discord builds before updating Lolcord; each selected build loads the Lolcord asar.
                     // touching it; a running one keeps the file locked.
                     step(0.15, "Closing Discord…");
                     foreach (var b in builds) Core.KillDiscord(b);

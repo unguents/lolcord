@@ -44,8 +44,11 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
         const wasEnabled = isEnabled();
 
         // If we're enabling a plugin, make sure all deps are enabled recursively.
+        let rollbackDependencies = () => { };
+
         if (!wasEnabled) {
-            const { restartNeeded, failures } = startDependenciesRecursive(plugin);
+            const { restartNeeded, failures, rollback } = startDependenciesRecursive(plugin);
+            rollbackDependencies = rollback;
 
             if (failures.length) {
                 logger.error(`Failed to start dependencies for ${plugin.name}: ${failures.join(", ")}`);
@@ -77,6 +80,10 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
         const result = wasEnabled ? stopPlugin(plugin) : startPlugin(plugin);
 
         if (!result) {
+            // If the parent plugin failed to start, undo dependencies started by
+            // this toggle so they are not left running without their dependent.
+            if (!wasEnabled) rollbackDependencies();
+
             // Keep the persisted toggle aligned with the plugin's previous state
             // when the runtime operation fails.
             settings.enabled = wasEnabled;

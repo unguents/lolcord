@@ -18,23 +18,26 @@ import { React, TextInput } from "@webpack/common";
 const cl = classNameFactory("vc-settings-theme-");
 
 export function Validator({ link, onValidate }: { link: string; onValidate: (valid: boolean) => void; }) {
-    const [res, err, pending] = useAwaiter(() => fetch(link).then(res => {
-        if (res.status > 300) throw `${res.status} ${res.statusText}`;
+    const [res, err, pending] = useAwaiter(() => fetch(link, { signal: AbortSignal.timeout(20_000) }).then(res => {
+        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
         const contentType = res.headers.get("Content-Type");
         if (!contentType?.startsWith("text/css") && !contentType?.startsWith("text/plain")) {
-            onValidate(false);
-            throw "Not a CSS file. Remember to use the raw link!";
+            throw new Error("Not a CSS file. Remember to use the raw link!");
         }
 
-        onValidate(true);
         return "Okay!";
-    }));
+    }), {
+        fallbackValue: "",
+        deps: [link],
+        onSuccess: () => onValidate(true),
+        onError: () => onValidate(false)
+    });
 
     const text = pending
         ? "Checking..."
         : err
             ? `Error: ${err instanceof Error ? err.message : String(err)}`
-            : "Valid!";
+            : res;
 
     return <Paragraph style={{
         color: pending ? "var(--text-muted)" : err ? "var(--text-feedback-critical)" : "var(--status-positive)"
@@ -81,7 +84,10 @@ export function OnlineThemesSection({
                 <TextInput
                     placeholder="https://example.com/theme.css"
                     value={currentThemeLink}
-                    onChange={setCurrentThemeLink}
+                    onChange={value => {
+                        setCurrentThemeLink(value);
+                        setThemeLinkValid(false);
+                    }}
                     disabled={!enableOnlineThemes}
                 />
                 <Button onClick={() => addThemeLink(currentThemeLink)} disabled={!themeLinkValid || !enableOnlineThemes}>

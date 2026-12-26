@@ -353,7 +353,7 @@ function ThemesTab() {
             const fileName = name.replace(/[^a-z0-9]/gi, "-") + ".css";
 
             if (IS_DISCORD_DESKTOP) {
-                DiscordNative.fileManager.saveWithDialog(new TextEncoder().encode(css), fileName);
+                await DiscordNative.fileManager.saveWithDialog(new TextEncoder().encode(css), fileName);
             } else {
                 const blob = new Blob([css], { type: "text/css" });
                 const url = URL.createObjectURL(blob);

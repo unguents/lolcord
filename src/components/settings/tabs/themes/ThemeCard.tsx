@@ -125,7 +125,7 @@ export function ThemeCard({ theme, enabled, onChange, onDelete, showDeleteButton
                         id="open-website"
                         label="Open Website"
                         icon={HomeIcon}
-                        action={() => window.open(theme.website, "_blank")}
+                        action={() => window.open(theme.website, "_blank", "noopener,noreferrer")}
                     />
                 )}
                 {theme.invite && (
@@ -199,12 +199,15 @@ export function ThemeCard({ theme, enabled, onChange, onDelete, showDeleteButton
             disabled={disabled}
             infoButton={
                 (IS_WEB || showDeleteButton || onPin) && (
-                    <div
+                    <button
+                        type="button"
                         className={cl("menu-button")}
+                        aria-label={`Theme options for ${theme.name || theme.fileName || "Unknown Theme"}`}
+                        aria-haspopup="menu"
                         onClick={openThemeMenu}
                     >
                         <CogWheel />
-                    </div>
+                    </button>
                 )
             }
             footer={

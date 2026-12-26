@@ -135,11 +135,13 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
             sourceBadge={sourceBadge}
             author={plugin.authors?.map(a => a.name).join(", ") || undefined}
             tooltip={tooltip}
-            description={plugin.description}
+            description={plugin.isDependency
+                ? `${plugin.description} This plugin is currently marked as a dependency; disable the plugins that rely on it and reload before changing it.`
+                : plugin.description}
             isNew={isNew}
             enabled={isEnabled()}
             setEnabled={toggleEnabled}
-            disabled={disabled}
+            disabled={disabled || plugin.isDependency}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
             infoButton={

@@ -114,8 +114,8 @@ export const ExcludedReasons: Record<PluginTarget, string> = {
     vesktop: "Desktop apps",
     equibop: "Desktop apps",
     web: "Desktop apps & Discord web",
-    dev: "Developer version of Foldcord",
-    browser: "Web Browser version of Foldcord"
+    dev: "Developer version of Lolcord",
+    browser: "Web Browser version of Lolcord"
 };
 
 function ExcludedPluginsList({ search }: { search: string; }) {
@@ -278,7 +278,7 @@ export default function PluginSettings() {
 
             if (isRequired) {
                 const tooltipText = p.required || !depMap[p.name]
-                    ? "This plugin is required for Foldcord to function."
+                    ? "This plugin is required for Lolcord to function."
                     : <PluginDependencyList deps={depMap[p.name]?.filter(d => settings.plugins[d].enabled)} />;
 
                 requiredPlugins.push(

@@ -22,7 +22,7 @@ import { dirname, join } from "path";
 
 import { RendererSettings } from "./settings";
 import { patchTrayMenu } from "./trayMenu";
-import { IS_VANILLA } from "./utils/constants";
+import { DATA_DIR, IS_VANILLA } from "./utils/constants";
 
 console.log("[Foldcord] Starting up...");
 
@@ -153,7 +153,7 @@ if (!IS_VANILLA) {
         s.set("DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING", true);
     });
 
-    process.env.DATA_DIR = join(app.getPath("userData"), "..", "Foldcord");
+    process.env.DATA_DIR = DATA_DIR;
     if (settings.plugins?.NoTrack?.disableStackDumping !== false) process.env.ELECTRON_ENABLE_STACK_DUMPING = "true";
 } else {
     console.log("[Foldcord] Running in vanilla mode. Not loading Foldcord");

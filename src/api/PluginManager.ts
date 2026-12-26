@@ -148,41 +148,53 @@ export function startDependenciesRecursive(p: Plugin) {
     const settings = Settings.plugins;
     let restartNeeded = false;
     const failures: string[] = [];
+    const visiting = new Set<string>([p.name]);
 
-    for (const name of p.dependencies ?? []) {
-        const dep = Plugins[name];
-        if (!dep) {
-            failures.push(name);
-            logger.error(`Plugin ${p.name} has an unresolved dependency ${name}`);
-            continue;
-        }
+    function startDependencies(plugin: Plugin) {
+        for (const name of plugin.dependencies ?? []) {
+            const dep = Plugins[name];
+            if (!dep) {
+                failures.push(name);
+                logger.error(`Plugin ${plugin.name} has an unresolved dependency ${name}`);
+                continue;
+            }
 
-        if (isPluginEnabled(name)) continue;
+            if (visiting.has(name)) {
+                failures.push(name);
+                logger.error(`Plugin ${plugin.name} has a circular dependency involving ${name}`);
+                continue;
+            }
 
-        const nested = startDependenciesRecursive(dep);
-        failures.push(...nested.failures);
+            if (isPluginEnabled(name)) continue;
 
-        // A dependency must not start when one of its own dependencies failed
-        // or still needs a restart to become available.
-        if (nested.failures.length) continue;
+            const failuresBefore = failures.length;
+            visiting.add(name);
+            startDependencies(dep);
+            visiting.delete(name);
 
-        settings[name].enabled = true;
-        dep.isDependency = true;
+            // A dependency must not start when one of its own dependencies failed
+            // or when a cycle was found in its dependency chain.
+            if (failures.length > failuresBefore) continue;
 
-        if (nested.restartNeeded || pluginRequiresRestart(dep)) {
-            logger.warn(`Enabling dependency ${name} requires restart.`);
-            restartNeeded = true;
-            continue;
-        }
+            settings[name].enabled = true;
+            dep.isDependency = true;
 
-        const result = startPlugin(dep);
-        if (!result) {
-            settings[name].enabled = false;
-            dep.isDependency = false;
-            failures.push(name);
+            if (pluginRequiresRestart(dep)) {
+                logger.warn(`Enabling dependency ${name} requires restart.`);
+                restartNeeded = true;
+                continue;
+            }
+
+            const result = startPlugin(dep);
+            if (!result) {
+                settings[name].enabled = false;
+                dep.isDependency = false;
+                failures.push(name);
+            }
         }
     }
 
+    startDependencies(p);
     return { restartNeeded, failures };
 }
 

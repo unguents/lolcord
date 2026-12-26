@@ -152,8 +152,13 @@ function ThemesTab() {
     const [searchQuery, setSearchQuery] = useState("");
     const [filter, setFilter] = useState(ThemeFilter.All);
 
+    const onlineThemeRequestId = useRef(0);
+
     useEffect(() => {
         void updateThemes();
+        return () => {
+            onlineThemeRequestId.current++;
+        };
     }, []);
 
     async function updateThemes() {
@@ -253,21 +258,28 @@ function ThemesTab() {
     if (IS_WEB) useDropFile(refreshLocalThemes);
 
     async function refreshOnlineThemes() {
+        const requestId = ++onlineThemeRequestId.current;
+        const links = [...settings.themeLinks];
         const themes = await Promise.all(
-            settings.themeLinks.map(async link => {
+            links.map(async link => {
                 try {
                     const res = await fetch(link, { signal: AbortSignal.timeout(20_000) });
                     if (!res.ok) throw new Error(`Failed to fetch ${link}`);
                     const css = await res.text();
-                    inferAndStoreThemeActivationMode(link, css);
 
-                    return { ...getThemeInfo(css, link), link };
+                    return { ...getThemeInfo(css, link), link, css };
                 } catch {
                     return null;
                 }
             })
         );
-        setOnlineThemes(themes.filter(theme => theme !== null));
+
+        // Ignore an older response if the configured links changed while it was loading.
+        if (requestId !== onlineThemeRequestId.current) return;
+
+        const loadedThemes = themes.filter((theme): theme is NonNullable<typeof theme> => theme !== null);
+        loadedThemes.forEach(theme => inferAndStoreThemeActivationMode(theme.link, theme.css));
+        setOnlineThemes(loadedThemes.map(({ css, ...theme }) => theme));
     }
 
     function onThemeLinkEnabledChange(link: string, enabled: boolean) {

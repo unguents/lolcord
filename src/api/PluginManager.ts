@@ -205,21 +205,27 @@ export function startDependenciesRecursive(p: Plugin) {
 
     startDependencies(p);
 
-    // If any dependency failed, undo only the dependencies this toggle enabled.
-    // Previously enabled/required dependencies are never included in this list.
-    if (failures.length) {
-        for (const { plugin, started } of newlyEnabled.reverse()) {
+    let rolledBack = false;
+    const rollback = () => {
+        if (rolledBack) return;
+        rolledBack = true;
+
+        // Undo only the dependencies this toggle enabled. Previously enabled or
+        // required dependencies are never included in this list.
+        for (const { plugin, started } of [...newlyEnabled].reverse()) {
             if (started && !stopPlugin(plugin)) {
-                logger.error(`Failed to roll back dependency ${plugin.name} after a dependency failure.`);
+                logger.error(`Failed to roll back dependency ${plugin.name} after an enable failure.`);
                 continue;
             }
 
             settings[plugin.name].enabled = false;
             plugin.isDependency = false;
         }
-    }
+    };
 
-    return { restartNeeded, failures };
+    if (failures.length) rollback();
+
+    return { restartNeeded, failures, rollback };
 }
 
 export function subscribePluginFluxEvents(p: Plugin, fluxDispatcher: typeof FluxDispatcher) {

@@ -161,13 +161,15 @@ function ThemesTab() {
         await Promise.allSettled([refreshLocalThemes(), refreshOnlineThemes()]);
     }
 
-    async function refreshLocalThemes() {
+    async function refreshLocalThemes(): Promise<boolean> {
         setLocalThemesError(null);
         try {
             const themes = await VencordNative.themes.getThemesList();
             setUserThemes(themes);
+            return true;
         } catch (error) {
             setLocalThemesError(error instanceof Error ? error.message : "Could not load installed themes.");
+            return false;
         }
     }
 
@@ -181,25 +183,37 @@ function ThemesTab() {
     }
 
     async function doUploadThemes(files: ArrayLike<File>) {
-        const uploads = Array.from(files, file => {
-            const { name } = file;
-            if (!name.toLowerCase().endsWith(".css")) return;
+        const cssFiles = Array.from(files).filter(file => file.name.toLowerCase().endsWith(".css"));
+        if (!cssFiles.length) return;
 
-            return new Promise<void>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    VencordNative.themes.uploadTheme(name, reader.result as string)
-                        .then(resolve)
-                        .catch(reject);
-                };
-                reader.onerror = () => reject(reader.error ?? new Error(`Failed to read ${name}`));
-                reader.onabort = () => reject(new Error(`Reading ${name} was cancelled`));
-                reader.readAsText(file);
-            });
-        });
+        const results = await Promise.allSettled(cssFiles.map(file => new Promise<void>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                VencordNative.themes.uploadTheme(file.name, reader.result as string)
+                    .then(resolve)
+                    .catch(reject);
+            };
+            reader.onerror = () => reject(reader.error ?? new Error(`Failed to read ${file.name}`));
+            reader.onabort = () => reject(new Error(`Reading ${file.name} was cancelled`));
+            reader.readAsText(file);
+        })));
 
-        await Promise.all(uploads);
-        refreshLocalThemes();
+        const refreshed = await refreshLocalThemes();
+        if (!refreshed) {
+            showToast({ text: "Themes uploaded, but the installed list couldn't be refreshed. Use Retry to reload it.", variant: "critical" } as any);
+            return;
+        }
+
+        const failed = results.filter(result => result.status === "rejected").length;
+        if (failed) {
+            const firstFailure = results.find(result => result.status === "rejected");
+            const reason = firstFailure?.status === "rejected"
+                ? firstFailure.reason instanceof Error ? firstFailure.reason.message : String(firstFailure.reason)
+                : "";
+            showToast({ text: `Uploaded ${cssFiles.length - failed} of ${cssFiles.length} themes; ${failed} failed.${reason ? ` ${reason.slice(0, 120)}` : ""}`, variant: "critical" } as any);
+        } else {
+            showToast({ text: `Uploaded ${cssFiles.length} theme${cssFiles.length === 1 ? "" : "s"}.`, variant: "success" } as any);
+        }
     }
 
     async function onFileUpload(e: SyntheticEvent<HTMLInputElement>) {
@@ -210,7 +224,7 @@ function ThemesTab() {
         await doUploadThemes(e.currentTarget.files);
     }
 
-    function useDropFile(refreshThemes: Function) {
+    function useDropFile() {
         useEffect(() => {
             const onDragOver = (e: DragEvent) => {
                 if (!e.dataTransfer?.items.length) return;
@@ -233,7 +247,6 @@ function ThemesTab() {
                 e.stopPropagation();
 
                 await doUploadThemes(cssFiles);
-                refreshThemes();
             };
 
             window.addEventListener("dragover", onDragOver);
@@ -256,7 +269,7 @@ function ThemesTab() {
     }
 
     // This condition is compile time so conditional hook is okay
-    if (IS_WEB) useDropFile(refreshLocalThemes);
+    if (IS_WEB) useDropFile();
 
     async function refreshOnlineThemes() {
         const themes = await Promise.all(

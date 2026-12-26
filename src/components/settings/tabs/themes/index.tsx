@@ -153,13 +153,18 @@ function ThemesTab() {
     const [searchQuery, setSearchQuery] = useState("");
     const [filter, setFilter] = useState(ThemeFilter.All);
 
+    const onlineThemeRequestId = useRef(0);
+
     useEffect(() => {
-        void updateThemes();
+        void refreshLocalThemes();
     }, []);
 
-    async function updateThemes() {
-        await Promise.allSettled([refreshLocalThemes(), refreshOnlineThemes()]);
-    }
+    useEffect(() => {
+        void refreshOnlineThemes();
+        return () => {
+            onlineThemeRequestId.current++;
+        };
+    }, [settings.themeLinks]);
 
     async function refreshLocalThemes(): Promise<boolean> {
         setLocalThemesError(null);
@@ -260,33 +265,40 @@ function ThemesTab() {
     }
 
     function addThemeLink(link: string) {
-        if (!themeLinkValid) return;
-        if (settings.themeLinks.includes(link)) return;
+        const normalizedLink = link.trim();
+        if (!themeLinkValid || !normalizedLink || settings.themeLinks.includes(normalizedLink)) return;
 
-        settings.themeLinks = [...settings.themeLinks, link];
+        settings.themeLinks = [...settings.themeLinks, normalizedLink];
         setCurrentThemeLink("");
-        refreshOnlineThemes();
+        setThemeLinkValid(false);
     }
 
     // This condition is compile time so conditional hook is okay
     if (IS_WEB) useDropFile();
 
     async function refreshOnlineThemes() {
+        const requestId = ++onlineThemeRequestId.current;
+        const links = [...settings.themeLinks];
         const themes = await Promise.all(
-            settings.themeLinks.map(async link => {
+            links.map(async link => {
                 try {
-                    const res = await fetch(link);
+                    const res = await fetch(link, { signal: AbortSignal.timeout(20_000) });
                     if (!res.ok) throw new Error(`Failed to fetch ${link}`);
                     const css = await res.text();
-                    inferAndStoreThemeActivationMode(link, css);
 
-                    return { ...getThemeInfo(css, link), link };
+                    return { ...getThemeInfo(css, link), link, css };
                 } catch {
                     return null;
                 }
             })
         );
-        setOnlineThemes(themes.filter(theme => theme !== null));
+
+        // Ignore an older response if the configured links changed while it was loading.
+        if (requestId !== onlineThemeRequestId.current) return;
+
+        const loadedThemes = themes.filter((theme): theme is NonNullable<typeof theme> => theme !== null);
+        loadedThemes.forEach(theme => inferAndStoreThemeActivationMode(theme.link, theme.css));
+        setOnlineThemes(loadedThemes.map(({ css, ...theme }) => theme));
     }
 
     function onThemeLinkEnabledChange(link: string, enabled: boolean) {
@@ -312,7 +324,6 @@ function ThemesTab() {
     function deleteThemeLink(link: string) {
         settings.themeLinks = settings.themeLinks.filter(f => f !== link);
         clearThemeState(link);
-        refreshOnlineThemes();
     }
 
     function setThemeActivationMode(themeId: string, mode: ThemeActivationMode) {
@@ -361,7 +372,7 @@ function ThemesTab() {
             const fileName = name.replace(/[^a-z0-9]/gi, "-") + ".css";
 
             if (IS_DISCORD_DESKTOP) {
-                DiscordNative.fileManager.saveWithDialog(new TextEncoder().encode(css), fileName);
+                await DiscordNative.fileManager.saveWithDialog(new TextEncoder().encode(css), fileName);
             } else {
                 const blob = new Blob([css], { type: "text/css" });
                 const url = URL.createObjectURL(blob);

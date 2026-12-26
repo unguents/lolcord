@@ -487,6 +487,12 @@ export function ThemesPage() {
                     </div>
                 ))}
 
+            {mode === "browse" && themesError && (
+                <div className={cl("empty")}>
+                    Couldn't verify installed themes: {themesError} <button type="button" className={cl("install")} onClick={() => void refresh()}>Retry</button>
+                </div>
+            )}
+
             {mode === "browse" && (storeError
                 ? <div className={cl("empty")}>Unable to load the theme store: {storeError} <button type="button" className={cl("install")} onClick={retryStore}>Retry</button></div>
                 : !store
@@ -516,10 +522,10 @@ export function ThemesPage() {
                                                     type="button"
                                                     className={cl("install", { installed: have })}
                                                     aria-label={have ? `Remove ${t.name}` : `Install ${t.name}`}
-                                                    disabled={busy !== null}
+                                                    disabled={busy !== null || themes === null || themesLoading}
                                                     onClick={() => have ? uninstall(t.file_name) : install(t)}
                                                 >
-                                                    {busy === t.file_name ? have ? "Removing…" : "Installing…" : have ? "Remove" : "Install"}
+                                                    {themes === null || themesLoading ? "Checking…" : busy === t.file_name ? have ? "Removing…" : "Installing…" : have ? "Remove" : "Install"}
                                                 </button>
                                             </div>
                                         </div>

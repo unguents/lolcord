@@ -148,28 +148,84 @@ export function startDependenciesRecursive(p: Plugin) {
     const settings = Settings.plugins;
     let restartNeeded = false;
     const failures: string[] = [];
+    const visiting = new Set<string>([p.name]);
+    const newlyEnabled: Array<{ plugin: Plugin; started: boolean; }> = [];
 
-    p.dependencies?.forEach(d => {
-        if (!settings[d].enabled) {
-            const dep = Plugins[d];
-            startDependenciesRecursive(dep);
+    function startDependencies(plugin: Plugin): boolean {
+        let needsRestart = false;
 
-            // If the plugin has patches, don't start the plugin, just enable it.
-            settings[d].enabled = true;
+        for (const name of plugin.dependencies ?? []) {
+            const dep = Plugins[name];
+            if (!dep) {
+                failures.push(name);
+                logger.error(`Plugin ${plugin.name} has an unresolved dependency ${name}`);
+                continue;
+            }
+
+            if (visiting.has(name)) {
+                failures.push(name);
+                logger.error(`Plugin ${plugin.name} has a circular dependency involving ${name}`);
+                continue;
+            }
+
+            if (isPluginEnabled(name)) continue;
+
+            const failuresBefore = failures.length;
+            visiting.add(name);
+            const nestedNeedsRestart = startDependencies(dep);
+            visiting.delete(name);
+
+            // A dependency must not start when one of its own dependencies failed
+            // or when a cycle was found in its dependency chain.
+            if (failures.length > failuresBefore) continue;
+
+            settings[name].enabled = true;
             dep.isDependency = true;
 
-            if (pluginRequiresRestart(dep)) {
-                logger.warn(`Enabling dependency ${d} requires restart.`);
+            if (nestedNeedsRestart || pluginRequiresRestart(dep)) {
+                logger.warn(`Enabling dependency ${name} requires restart.`);
                 restartNeeded = true;
-                return;
+                needsRestart = true;
+                newlyEnabled.push({ plugin: dep, started: false });
+                continue;
             }
 
             const result = startPlugin(dep);
-            if (!result) failures.push(d);
+            if (!result) {
+                settings[name].enabled = false;
+                dep.isDependency = false;
+                failures.push(name);
+            } else {
+                newlyEnabled.push({ plugin: dep, started: true });
+            }
         }
-    });
 
-    return { restartNeeded, failures };
+        return needsRestart;
+    }
+
+    startDependencies(p);
+
+    let rolledBack = false;
+    const rollback = () => {
+        if (rolledBack) return;
+        rolledBack = true;
+
+        // Undo only the dependencies this toggle enabled. Previously enabled or
+        // required dependencies are never included in this list.
+        for (const { plugin, started } of [...newlyEnabled].reverse()) {
+            if (started && !stopPlugin(plugin)) {
+                logger.error(`Failed to roll back dependency ${plugin.name} after an enable failure.`);
+                continue;
+            }
+
+            settings[plugin.name].enabled = false;
+            plugin.isDependency = false;
+        }
+    };
+
+    if (failures.length) rollback();
+
+    return { restartNeeded, failures, rollback };
 }
 
 export function subscribePluginFluxEvents(p: Plugin, fluxDispatcher: typeof FluxDispatcher) {
@@ -388,29 +444,53 @@ export const initPluginManager = onlyOnce(function init() {
 
     const neededApiPlugins = new Set<string>();
 
-    // First round-trip to mark and force enable dependencies
-    //
-    // FIXME: might need to revisit this if there's ever nested (dependencies of dependencies) dependencies since this only
-    // goes for the top level and their children, but for now this works okay with the current API plugins
-    for (const p of pluginsValues) if (isPluginEnabled(p.name)) {
-        p.dependencies?.forEach(d => {
-            const dep = Plugins[d];
+    // Resolve the complete dependency graph before computing required API plugins.
+    const resolvedDependencies = new Set<string>();
+    const dependencyTraversal = new Set<string>();
+
+    function enableDependenciesRecursive(plugin: Plugin) {
+        for (const name of plugin.dependencies ?? []) {
+            const dep = Plugins[name];
 
             if (!dep) {
-                const error = new Error(`Plugin ${p.name} has unresolved dependency ${d}`);
+                const error = new Error(`Plugin ${plugin.name} has unresolved dependency ${name}`);
 
-                if (IS_DEV) {
-                    throw error;
-                }
-
+                if (IS_DEV) throw error;
                 logger.warn(error);
-                return;
+                continue;
             }
 
-            settings[d].enabled = true;
-            dep.isDependency = true;
-        });
+            if (dependencyTraversal.has(name)) {
+                const error = new Error(`Plugin ${plugin.name} has a circular dependency involving ${name}`);
 
+                if (IS_DEV) throw error;
+                logger.warn(error);
+                continue;
+            }
+
+            settings[name].enabled = true;
+            dep.isDependency = true;
+
+            if (resolvedDependencies.has(name)) continue;
+
+            dependencyTraversal.add(name);
+            enableDependenciesRecursive(dep);
+            dependencyTraversal.delete(name);
+            resolvedDependencies.add(name);
+        }
+    }
+
+    for (const p of pluginsValues) {
+        if (!isPluginEnabled(p.name)) continue;
+
+        dependencyTraversal.add(p.name);
+        enableDependenciesRecursive(p);
+        dependencyTraversal.delete(p.name);
+    }
+
+    // Collect API dependencies only after the full plugin dependency graph
+    // has been enabled, so nested plugins are included regardless of order.
+    for (const p of pluginsValues) if (isPluginEnabled(p.name)) {
         if (p.commands?.length) neededApiPlugins.add("CommandsAPI");
         if (p.onBeforeMessageEdit || p.onBeforeMessageSend || p.onMessageClick) neededApiPlugins.add("MessageEventsAPI");
         if (p.chatBarButton) neededApiPlugins.add("ChatInputButtonAPI");
@@ -433,7 +513,6 @@ export const initPluginManager = onlyOnce(function init() {
             p[key] &&= (p[key] as Function).bind(p) as any;
         }
     }
-
     for (const p of neededApiPlugins) {
         Plugins[p].isDependency = true;
         settings[p].enabled = true;

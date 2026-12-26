@@ -503,7 +503,7 @@ export function ThemesPage() {
                             <div className={cl("store", { "store-list": !grid })}>
                             {visibleBrowse.map(t => {
                                 const have = installedFiles.has(t.file_name);
-                                const source = safeHttpsUrl(t.latest_source_url);
+                                const source = safeThemeDownloadUrl(t.latest_source_url);
                                 const thumbnail = safeThemeThumbnail(t.thumbnail_url);
                                 return (
                                     <div key={t.id} className={cl("store-card")}>

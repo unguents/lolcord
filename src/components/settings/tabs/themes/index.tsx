@@ -193,7 +193,7 @@ function ThemesTab() {
         });
 
         await Promise.all(uploads);
-        refreshLocalThemes();
+        await refreshLocalThemes();
     }
 
     async function onFileUpload(e: SyntheticEvent<HTMLInputElement>) {
@@ -204,7 +204,7 @@ function ThemesTab() {
         await doUploadThemes(e.currentTarget.files);
     }
 
-    function useDropFile(refreshThemes: Function) {
+    function useDropFile() {
         useEffect(() => {
             const onDragOver = (e: DragEvent) => {
                 if (!e.dataTransfer?.items.length) return;
@@ -227,7 +227,6 @@ function ThemesTab() {
                 e.stopPropagation();
 
                 await doUploadThemes(cssFiles);
-                refreshThemes();
             };
 
             window.addEventListener("dragover", onDragOver);
@@ -250,7 +249,7 @@ function ThemesTab() {
     }
 
     // This condition is compile time so conditional hook is okay
-    if (IS_WEB) useDropFile(refreshLocalThemes);
+    if (IS_WEB) useDropFile();
 
     async function refreshOnlineThemes() {
         const themes = await Promise.all(

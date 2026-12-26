@@ -277,7 +277,7 @@ interface Row {
 }
 
 export function ThemesPage() {
-    const settings = useSettings(["enabledThemes", "themeLinks", "enabledThemeLinks"]);
+    const settings = useSettings(["enabledThemes", "themeLinks", "enabledThemeLinks", "pinnedThemes", "themeNames", "themeActivationModes.*"]);
     const [mode, setMode] = useState<"installed" | "browse">("installed");
     const [themes, setThemes] = useState<UserThemeHeader[] | null>(null);
     const [store, setStore] = useState<StoreTheme[] | null>(storeCache);
@@ -358,6 +358,13 @@ export function ThemesPage() {
         try {
             await Native.uninstallTheme(fileName);
             settings.enabledThemes = settings.enabledThemes.filter(theme => theme !== fileName);
+            settings.pinnedThemes = settings.pinnedThemes.filter(theme => theme !== fileName);
+            settings.themeNames = Object.fromEntries(Object.entries(settings.themeNames ?? {}).filter(([id]) => id !== fileName));
+
+            const activationModes = { ...(settings.themeActivationModes ?? {}) };
+            delete activationModes[fileName];
+            settings.themeActivationModes = activationModes;
+
             await refresh();
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);

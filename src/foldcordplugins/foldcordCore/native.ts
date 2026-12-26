@@ -14,7 +14,7 @@ const MAX_THEME_BYTES = 5 * 1024 * 1024;
 
 // The store API sends no CORS headers, so the renderer asks the main process.
 export async function fetchThemeStore(_: IpcMainInvokeEvent): Promise<string> {
-    const res = await fetch(STORE_URL, { headers: { "User-Agent": "Lolcord", Accept: "application/json" } });
+    const res = await fetch(STORE_URL, { headers: { "User-Agent": "Lolcord", Accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
     if (!res.ok) throw new Error(`Theme store returned ${res.status}`);
     return res.text();
 }

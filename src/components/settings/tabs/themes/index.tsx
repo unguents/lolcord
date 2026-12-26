@@ -256,7 +256,7 @@ function ThemesTab() {
         const themes = await Promise.all(
             settings.themeLinks.map(async link => {
                 try {
-                    const res = await fetch(link);
+                    const res = await fetch(link, { signal: AbortSignal.timeout(20_000) });
                     if (!res.ok) throw new Error(`Failed to fetch ${link}`);
                     const css = await res.text();
                     inferAndStoreThemeActivationMode(link, css);
@@ -318,7 +318,7 @@ function ThemesTab() {
 
     async function refreshOnlineTheme(link: string) {
         try {
-            const res = await fetch(link);
+            const res = await fetch(link, { signal: AbortSignal.timeout(20_000) });
             if (!res.ok) throw new Error(`Failed to fetch ${link}`);
             const css = await res.text();
             inferAndStoreThemeActivationMode(link, css);
@@ -336,7 +336,7 @@ function ThemesTab() {
 
     async function downloadTheme(link: string, name: string) {
         try {
-            const res = await fetch(link);
+            const res = await fetch(link, { signal: AbortSignal.timeout(20_000) });
             if (!res.ok) throw new Error(`Failed to fetch ${link}`);
             const css = await res.text();
             const fileName = name.replace(/[^a-z0-9]/gi, "-") + ".css";

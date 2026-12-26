@@ -46,7 +46,11 @@ function resolveDataDir() {
         if (legacyDataDir) {
             try {
                 // Preserve the original folder and copy only missing files into Lolcord's data directory.
-                cpSync(legacyDataDir, lolcordDataDir, { recursive: true, force: false });
+                cpSync(legacyDataDir, lolcordDataDir, {
+                    recursive: true,
+                    force: false,
+                    filter: source => !source.endsWith(".asar") && !source.endsWith(".asar.new")
+                });
                 writeFileSync(migrationMarker, legacyDataDir);
             } catch (error) {
                 // Keep using the old directory if migration cannot complete, so existing settings stay available.

@@ -41,21 +41,25 @@ function resolveDataDir() {
                 join(app.getPath("userData"), "..", "Foldcord", suffix),
                 join(app.getPath("userData"), "..", "EquicordData", suffix)
             ];
+        const existingLegacyDirs = [...new Set(legacyDataDirs)]
+            .filter(dir => dir !== lolcordDataDir && existsSync(dir));
 
-        const legacyDataDir = legacyDataDirs.find(dir => dir !== lolcordDataDir && existsSync(dir));
-        if (legacyDataDir) {
+        if (existingLegacyDirs.length) {
             try {
-                // Preserve the original folder and copy only missing files into Lolcord's data directory.
-                cpSync(legacyDataDir, lolcordDataDir, {
-                    recursive: true,
-                    force: false,
-                    filter: source => !source.endsWith(".asar") && !source.endsWith(".asar.new")
-                });
-                writeFileSync(migrationMarker, legacyDataDir);
+                // Preserve every original folder. Copy in priority order, filling only files
+                // that are not already present in Lolcord's new data directory.
+                for (const legacyDataDir of existingLegacyDirs) {
+                    cpSync(legacyDataDir, lolcordDataDir, {
+                        recursive: true,
+                        force: false,
+                        filter: source => !source.endsWith(".asar") && !source.endsWith(".asar.new")
+                    });
+                }
+                writeFileSync(migrationMarker, existingLegacyDirs.join("\\n"));
             } catch (error) {
-                // Keep using the old directory if migration cannot complete, so existing settings stay available.
+                // Keep using the highest-priority old directory if migration cannot complete.
                 console.error("[Lolcord] Failed to migrate user data; continuing with the legacy directory.", error);
-                return legacyDataDir;
+                return existingLegacyDirs[0];
             }
         }
     }

@@ -364,6 +364,10 @@ export default function PluginSettings() {
     }, [settings.plugins]);
     const pluginsToLoad = Math.min(36, plugins.length);
     const [visibleCount, setVisibleCount] = React.useState(pluginsToLoad);
+    React.useEffect(() => {
+        setVisibleCount(pluginsToLoad);
+    }, [searchValue, pluginsToLoad]);
+
     const loadMore = React.useCallback(() => {
         setVisibleCount(v => Math.min(v + pluginsToLoad, plugins.length));
     }, [plugins.length]);

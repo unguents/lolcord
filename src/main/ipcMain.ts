@@ -159,7 +159,7 @@ ipcMain.handle(IpcEvents.OPEN_MONACO_EDITOR, async () => {
     }
 
     monacoWin = new BrowserWindow({
-        title: "Foldcord QuickCSS Editor",
+        title: "Lolcord QuickCSS Editor",
         autoHideMenuBar: true,
         darkTheme: true,
         backgroundColor: nativeTheme.shouldUseDarkColors ? "#1e1e1e" : "white",
@@ -181,6 +181,8 @@ ipcMain.handle(IpcEvents.OPEN_MONACO_EDITOR, async () => {
 
 app.on("before-quit", async event => {
     if (monacoWin && !monacoWin.isDestroyed() && !monacoWin.isVisible()) {
+        event.preventDefault();
+
         const result = await dialog.showMessageBox({
             type: "question",
             buttons: ["Cancel", "Close Anyway"],

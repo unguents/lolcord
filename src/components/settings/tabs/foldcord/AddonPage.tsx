@@ -455,14 +455,14 @@ export function ThemesPage() {
             </div>
 
             {mode === "installed" && (themesError
-                ? <div className={cl("empty")}>Couldn't load installed themes: {themesError} <button className={cl("install")} onClick={() => void refresh()}>Retry</button></div>
+                ? <div className={cl("empty")}>Couldn't load installed themes: {themesError} <button type="button" className={cl("install")} onClick={() => void refresh()}>Retry</button></div>
                 : themesLoading && themes === null
                     ? <div className={cl("empty")}>Loading installed themes…</div>
                     : installed.length === 0
                         ? (
                             <div className={cl("empty")}>
                                 {q || status !== "all"
-                                    ? <>No installed themes match your filters. <button className={cl("install")} onClick={clearFilters}>Clear filters</button></>
+                                    ? <>No installed themes match your filters. <button type="button" className={cl("install")} onClick={clearFilters}>Clear filters</button></>
                                     : <>No themes yet. Open <b>Browse</b> to install one, or put <code>.theme.css</code> files in your themes folder.</>}
                             </div>
                         )
@@ -488,11 +488,11 @@ export function ThemesPage() {
                 ))}
 
             {mode === "browse" && (storeError
-                ? <div className={cl("empty")}>Unable to load the theme store: {storeError} <button className={cl("install")} onClick={retryStore}>Retry</button></div>
+                ? <div className={cl("empty")}>Unable to load the theme store: {storeError} <button type="button" className={cl("install")} onClick={retryStore}>Retry</button></div>
                 : !store
                     ? <div className={cl("empty")}>Loading themes…</div>
                     : browse.length === 0
-                        ? <div className={cl("empty")}>No themes match your filters. {(q || category !== "all") && <button className={cl("install")} onClick={clearFilters}>Clear filters</button>}</div>
+                        ? <div className={cl("empty")}>No themes match your filters. {(q || category !== "all") && <button type="button" className={cl("install")} onClick={clearFilters}>Clear filters</button>}</div>
                         : (
                             <div className={cl("store", { "store-list": !grid })}>
                             {visibleBrowse.map(t => {

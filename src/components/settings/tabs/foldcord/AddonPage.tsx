@@ -132,7 +132,7 @@ export function PluginsPage() {
                     </label>
                     <label className={cl("select")}>
                         Sort by:
-                        <select value={sort} onChange={e => setSort(e.currentTarget.value as Sort)}>
+                        <select value={sort} onChange={e => setSort(e.currentTarget.value as PluginSort)}>
                             <option value="name">Name</option>
                             <option value="enabled">Enabled first</option>
                             <option value="favorite">Favorites first</option>
@@ -446,7 +446,7 @@ export function ThemesPage() {
                     </label>}
                     <label className={cl("select")}>
                         Sort by:
-                        <select value={sort} onChange={e => setSort(e.currentTarget.value as Sort)}>
+                        <select value={sort} onChange={e => setSort(e.currentTarget.value as ThemeSort)}>
                             <option value="name">Name</option>
                             <option value="enabled">{mode === "browse" ? "Most downloaded" : "Enabled first"}</option>
                         </select>

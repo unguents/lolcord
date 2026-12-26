@@ -177,7 +177,7 @@ function ThemesTab() {
     async function doUploadThemes(files: ArrayLike<File>) {
         const uploads = Array.from(files, file => {
             const { name } = file;
-            if (!name.endsWith(".css")) return;
+            if (!name.toLowerCase().endsWith(".css")) return;
 
             return new Promise<void>((resolve, reject) => {
                 const reader = new FileReader();
@@ -186,6 +186,8 @@ function ThemesTab() {
                         .then(resolve)
                         .catch(reject);
                 };
+                reader.onerror = () => reject(reader.error ?? new Error(`Failed to read ${name}`));
+                reader.onabort = () => reject(new Error(`Reading ${name} was cancelled`));
                 reader.readAsText(file);
             });
         });
@@ -206,7 +208,7 @@ function ThemesTab() {
         useEffect(() => {
             const onDragOver = (e: DragEvent) => {
                 if (!e.dataTransfer?.items.length) return;
-                if (!Array.from(e.dataTransfer.items).some(item => item.kind === "file" && item.getAsFile()?.name.endsWith(".css")))
+                if (!Array.from(e.dataTransfer.items).some(item => item.kind === "file" && item.getAsFile()?.name.toLowerCase().endsWith(".css")))
                     return;
 
                 e.preventDefault();
@@ -214,14 +216,17 @@ function ThemesTab() {
             };
 
             const onDrop = async (e: DragEvent) => {
+                const cssFiles = Array.from(e.dataTransfer?.files ?? [])
+                    .filter(file => file.name.toLowerCase().endsWith(".css"));
+
+                // Only claim drops that contain theme files. Other files should
+                // keep the browser's normal drop behavior.
+                if (!cssFiles.length) return;
+
                 e.preventDefault();
+                e.stopPropagation();
 
-                if (!e.dataTransfer?.files.length) return;
-
-                await doUploadThemes(
-                    Array.from(e.dataTransfer.files).filter(file => file.name.endsWith(".css"))
-                );
-
+                await doUploadThemes(cssFiles);
                 refreshThemes();
             };
 

@@ -43,6 +43,7 @@ function resolveDataDir() {
             ];
         const existingLegacyDirs = [...new Set(legacyDataDirs)]
             .filter(dir => dir !== lolcordDataDir && existsSync(dir));
+        const fallbackDataDir = existingLegacyDirs.find(dir => existsSync(join(dir, "settings"))) ?? existingLegacyDirs[0];
 
         if (existingLegacyDirs.length) {
             try {
@@ -59,7 +60,7 @@ function resolveDataDir() {
             } catch (error) {
                 // Keep using the highest-priority old directory if migration cannot complete.
                 console.error("[Lolcord] Failed to migrate user data; continuing with the legacy directory.", error);
-                return existingLegacyDirs[0];
+                return fallbackDataDir;
             }
         }
     }

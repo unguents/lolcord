@@ -13,7 +13,7 @@ import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { classNameFactory } from "@utils/css";
 import { relaunch } from "@utils/native";
 import { IconProps } from "@utils/types";
-import { SettingsRouter, useState } from "@webpack/common";
+import { SettingsRouter, useRef, useState } from "@webpack/common";
 import cloudCordSync from "file://./cloudcord-icons/cloud-sync.svg?base64";
 import cloudCordPlugins from "file://./cloudcord-icons/plugins.svg?base64";
 import cloudCordThemes from "file://./cloudcord-icons/themes.svg?base64";
@@ -128,26 +128,66 @@ type SubTab = [name: string, Component: ComponentType<any> | null, Icon: Compone
 function TabbedPage({ tabs }: { tabs: SubTab[]; }) {
     const shown = tabs.filter(t => t[1] != null) as [string, ComponentType<any>, ComponentType<IconProps>][];
     const [current, setCurrent] = useState(shown[0][0]);
-    const Current = shown.find(t => t[0] === current)?.[1] ?? shown[0][1];
+    const tabRefs = useRef<HTMLButtonElement[]>([]);
+    const currentIndex = Math.max(0, shown.findIndex(t => t[0] === current));
+    const Current = shown[currentIndex][1];
+
+    const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+        let nextIndex = index;
+        switch (event.key) {
+            case "ArrowRight":
+                nextIndex = (index + 1) % shown.length;
+                break;
+            case "ArrowLeft":
+                nextIndex = (index - 1 + shown.length) % shown.length;
+                break;
+            case "Home":
+                nextIndex = 0;
+                break;
+            case "End":
+                nextIndex = shown.length - 1;
+                break;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+        setCurrent(shown[nextIndex][0]);
+        tabRefs.current[nextIndex]?.focus();
+    };
 
     return (
         <>
-            <nav className={cl("seg")} role="tablist">
-                {shown.map(([name, , Icon]) => (
+            <nav className={cl("seg")} role="tablist" aria-label="Lolcord settings sections">
+                {shown.map(([name, , Icon], index) => (
                     <button
                         type="button"
                         key={name}
+                        id={`lolcord-tab-${index}`}
+                        ref={element => {
+                            if (element) tabRefs.current[index] = element;
+                        }}
                         role="tab"
-                        aria-selected={name === current}
+                        aria-selected={index === currentIndex}
+                        aria-controls={`lolcord-tabpanel-${index}`}
+                        tabIndex={index === currentIndex ? 0 : -1}
                         className={cl("seg-item", { "seg-active": name === current })}
                         onClick={() => setCurrent(name)}
+                        onKeyDown={event => handleTabKeyDown(event, index)}
                     >
                         <Icon width={16} height={16} className={cl("seg-icon")} />
                         <span>{name}</span>
                     </button>
                 ))}
             </nav>
-            <div className={cl("page")} key={current}>
+            <div
+                className={cl("page")}
+                key={current}
+                id={`lolcord-tabpanel-${currentIndex}`}
+                role="tabpanel"
+                aria-labelledby={`lolcord-tab-${currentIndex}`}
+                tabIndex={0}
+            >
                 <Current />
             </div>
         </>

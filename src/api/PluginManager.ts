@@ -150,7 +150,9 @@ export function startDependenciesRecursive(p: Plugin) {
     const failures: string[] = [];
     const visiting = new Set<string>([p.name]);
 
-    function startDependencies(plugin: Plugin) {
+    function startDependencies(plugin: Plugin): boolean {
+        let needsRestart = false;
+
         for (const name of plugin.dependencies ?? []) {
             const dep = Plugins[name];
             if (!dep) {
@@ -169,7 +171,7 @@ export function startDependenciesRecursive(p: Plugin) {
 
             const failuresBefore = failures.length;
             visiting.add(name);
-            startDependencies(dep);
+            const nestedNeedsRestart = startDependencies(dep);
             visiting.delete(name);
 
             // A dependency must not start when one of its own dependencies failed
@@ -179,9 +181,10 @@ export function startDependenciesRecursive(p: Plugin) {
             settings[name].enabled = true;
             dep.isDependency = true;
 
-            if (pluginRequiresRestart(dep)) {
+            if (nestedNeedsRestart || pluginRequiresRestart(dep)) {
                 logger.warn(`Enabling dependency ${name} requires restart.`);
                 restartNeeded = true;
+                needsRestart = true;
                 continue;
             }
 
@@ -192,6 +195,8 @@ export function startDependenciesRecursive(p: Plugin) {
                 failures.push(name);
             }
         }
+
+        return needsRestart;
     }
 
     startDependencies(p);

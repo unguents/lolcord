@@ -87,6 +87,8 @@ export async function importSettings(data: string, type: BackupType = "all", clo
             break;
         case "plugins":
             if (!isRecord(parsed.settings)) throw new Error("Plugin settings missing or invalid");
+            if (parsed.settings.plugins !== undefined && !isRecord(parsed.settings.plugins))
+                throw new Error("Plugin settings data is invalid");
             break;
         case "css":
             if (typeof parsed.quickCss !== "string") throw new Error("CSS missing or invalid");
@@ -107,7 +109,12 @@ export async function importSettings(data: string, type: BackupType = "all", clo
             break;
         }
         case "plugins": {
-            deepMerge(PlainSettings, parsed.settings);
+            // Older plugin backups stored the full settings object; new ones
+            // contain only the plugins section. Support both formats.
+            const pluginSettings = parsed.settings.plugins ?? parsed.settings;
+            if (!isRecord(pluginSettings)) throw new Error("Plugin settings missing or invalid");
+
+            deepMerge(PlainSettings.plugins, pluginSettings);
             await VencordNative.settings.set(PlainSettings);
             break;
         }
@@ -150,7 +157,7 @@ export async function exportSettings({ syncDataStore = true, type = "all", minif
             return JSON.stringify({ settings, quickCss, ...(dataStore && { dataStore }) }, null, minify ? undefined : 4);
         }
         case "plugins": {
-            return JSON.stringify({ settings }, null, minify ? undefined : 4);
+            return JSON.stringify({ settings: { plugins: settings.plugins } }, null, minify ? undefined : 4);
         }
         case "css": {
             return JSON.stringify({ quickCss }, null, minify ? undefined : 4);

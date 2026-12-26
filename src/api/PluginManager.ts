@@ -149,25 +149,39 @@ export function startDependenciesRecursive(p: Plugin) {
     let restartNeeded = false;
     const failures: string[] = [];
 
-    p.dependencies?.forEach(d => {
-        if (!settings[d].enabled) {
-            const dep = Plugins[d];
-            startDependenciesRecursive(dep);
+    for (const name of p.dependencies ?? []) {
+        if (settings[name].enabled) continue;
 
-            // If the plugin has patches, don't start the plugin, just enable it.
-            settings[d].enabled = true;
-            dep.isDependency = true;
-
-            if (pluginRequiresRestart(dep)) {
-                logger.warn(`Enabling dependency ${d} requires restart.`);
-                restartNeeded = true;
-                return;
-            }
-
-            const result = startPlugin(dep);
-            if (!result) failures.push(d);
+        const dep = Plugins[name];
+        if (!dep) {
+            failures.push(name);
+            logger.error(`Plugin ${p.name} has an unresolved dependency ${name}`);
+            continue;
         }
-    });
+
+        const nested = startDependenciesRecursive(dep);
+        failures.push(...nested.failures);
+
+        // A dependency must not start when one of its own dependencies failed
+        // or still needs a restart to become available.
+        if (nested.failures.length) continue;
+
+        settings[name].enabled = true;
+        dep.isDependency = true;
+
+        if (nested.restartNeeded || pluginRequiresRestart(dep)) {
+            logger.warn(`Enabling dependency ${name} requires restart.`);
+            restartNeeded = true;
+            continue;
+        }
+
+        const result = startPlugin(dep);
+        if (!result) {
+            settings[name].enabled = false;
+            dep.isDependency = false;
+            failures.push(name);
+        }
+    }
 
     return { restartNeeded, failures };
 }

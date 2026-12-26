@@ -77,7 +77,9 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
         const result = wasEnabled ? stopPlugin(plugin) : startPlugin(plugin);
 
         if (!result) {
-            settings.enabled = false;
+            // Keep the persisted toggle aligned with the plugin's previous state
+            // when the runtime operation fails.
+            settings.enabled = wasEnabled;
 
             const msg = `Error while ${wasEnabled ? "stopping" : "starting"} plugin ${plugin.name}`;
             showToast({ text: msg, variant: "critical", position: "bottom" });

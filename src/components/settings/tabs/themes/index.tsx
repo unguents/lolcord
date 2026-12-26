@@ -246,11 +246,12 @@ function ThemesTab() {
     }
 
     function addThemeLink(link: string) {
-        if (!themeLinkValid) return;
-        if (settings.themeLinks.includes(link)) return;
+        const normalizedLink = link.trim();
+        if (!themeLinkValid || !normalizedLink || settings.themeLinks.includes(normalizedLink)) return;
 
-        settings.themeLinks = [...settings.themeLinks, link];
+        settings.themeLinks = [...settings.themeLinks, normalizedLink];
         setCurrentThemeLink("");
+        setThemeLinkValid(false);
     }
 
     // This condition is compile time so conditional hook is okay

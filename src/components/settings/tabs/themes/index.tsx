@@ -579,10 +579,15 @@ function ThemesTab() {
                                 enabled={theme.enabled}
                                 onChange={enabled => onLocalThemeChange(localTheme.fileName, enabled)}
                                 onDelete={async () => {
-                                    onLocalThemeChange(localTheme.fileName, false);
-                                    clearThemeState(localTheme.fileName);
-                                    await VencordNative.themes.deleteTheme(localTheme.fileName);
-                                    refreshLocalThemes();
+                                    try {
+                                        await VencordNative.themes.deleteTheme(localTheme.fileName);
+                                        onLocalThemeChange(localTheme.fileName, false);
+                                        clearThemeState(localTheme.fileName);
+                                        await refreshLocalThemes();
+                                    } catch (error) {
+                                        const reason = error instanceof Error ? error.message : String(error);
+                                        showToast({ text: `Failed to delete ${localTheme.fileName}: ${reason.slice(0, 120)}`, variant: "critical" });
+                                    }
                                 }}
                                 showDeleteButton
                                 onPin={() => togglePinTheme(localTheme.fileName)}

@@ -358,6 +358,7 @@ export function ThemesPage() {
         try {
             await Native.uninstallTheme(fileName);
             settings.enabledThemes = settings.enabledThemes.filter(theme => theme !== fileName);
+            settings.enabledThemeLinks = settings.enabledThemeLinks.filter(theme => theme !== fileName);
             settings.pinnedThemes = settings.pinnedThemes.filter(theme => theme !== fileName);
             settings.themeNames = Object.fromEntries(Object.entries(settings.themeNames ?? {}).filter(([id]) => id !== fileName));
 

@@ -20,7 +20,8 @@ import ThemesTab from "../themes";
 
 const cl = classNameFactory("fc-addons-");
 
-type Sort = "name" | "enabled" | "favorite";
+type PluginSort = "name" | "enabled" | "favorite";
+type ThemeSort = "name" | "enabled";
 
 const uniqueTags = (values: Array<string[] | undefined>) => [...new Set(values.flatMap(tags => tags ?? []).map(tag => tag.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
@@ -73,7 +74,7 @@ function LoadMore({ onVisible }: { onVisible(): void; }) {
 export function PluginsPage() {
     useSettings(["plugins.*"]);
     const [query, setQuery] = useState("");
-    const [sort, setSort] = useState<Sort>("name");
+    const [sort, setSort] = useState<PluginSort>("name");
     const [category, setCategory] = useState("all");
     const [status, setStatus] = useState<"all" | "enabled" | "disabled">("all");
     const [grid, setGrid] = useState(false);
@@ -288,7 +289,7 @@ export function ThemesPage() {
     const [themesError, setThemesError] = useState("");
     const [themesLoading, setThemesLoading] = useState(false);
     const [query, setQuery] = useState("");
-    const [sort, setSort] = useState<Sort>("name");
+    const [sort, setSort] = useState<ThemeSort>("name");
     const [category, setCategory] = useState("all");
     const [status, setStatus] = useState<"all" | "enabled" | "disabled">("all");
     const [grid, setGrid] = useState(false);

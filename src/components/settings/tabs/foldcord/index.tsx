@@ -94,10 +94,10 @@ function HomeTab() {
 
             <div className={cl("label")}>Quick actions</div>
             <div className={cl("actions")}>
-                <button className={cl("action")} onClick={() => VencordNative.quickCss.openEditor()}><PaintbrushIcon width={18} height={18} />QuickCSS</button>
-                {!IS_WEB && <button className={cl("action")} onClick={() => VencordNative.settings.openFolder()}><FolderIcon width={18} height={18} />Settings folder</button>}
-                {!IS_WEB && <button className={cl("action")} onClick={relaunch}><RestartIcon width={18} height={18} />Relaunch</button>}
-                <button className={cl("action")} onClick={openTutorial}><TourIcon />Tour</button>
+                <button type="button" className={cl("action")} onClick={() => VencordNative.quickCss.openEditor()}><PaintbrushIcon width={18} height={18} />QuickCSS</button>
+                {!IS_WEB && <button type="button" className={cl("action")} onClick={() => VencordNative.settings.openFolder()}><FolderIcon width={18} height={18} />Settings folder</button>}
+                {!IS_WEB && <button type="button" className={cl("action")} onClick={relaunch}><RestartIcon width={18} height={18} />Relaunch</button>}
+                <button type="button" className={cl("action")} onClick={openTutorial}><TourIcon />Tour</button>
             </div>
 
             <div className={cl("label")}>Featured</div>
@@ -107,7 +107,7 @@ function HomeTab() {
                     if (!plugin) return null;
                     const on = !!Settings.plugins[f.name]?.enabled;
                     return (
-                        <button key={f.name} className={cl("feat", { "feat-on": on })} onClick={() => openPluginModal(plugin)}>
+                        <button type="button" key={f.name} className={cl("feat", { "feat-on": on })} onClick={() => openPluginModal(plugin)}>
                             <span className={cl("feat-dot")} />
                             <span className={cl("feat-text")}>
                                 <span className={cl("feat-name")}>{f.label}</span>
@@ -135,6 +135,7 @@ function TabbedPage({ tabs }: { tabs: SubTab[]; }) {
             <nav className={cl("seg")} role="tablist">
                 {shown.map(([name, , Icon]) => (
                     <button
+                        type="button"
                         key={name}
                         role="tab"
                         aria-selected={name === current}

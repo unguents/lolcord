@@ -43,7 +43,7 @@ function resolveDataDir() {
             ];
         const existingLegacyDirs = [...new Set(legacyDataDirs)]
             .filter(dir => dir !== lolcordDataDir && existsSync(dir));
-        const fallbackDataDir = existingLegacyDirs.find(dir => existsSync(join(dir, "settings"))) ?? existingLegacyDirs[0];
+        const fallbackDataDir = existingLegacyDirs.find(dir => existsSync(join(dir, "settings"))) ?? existingLegacyDirs[0]!;
 
         if (existingLegacyDirs.length) {
             try {

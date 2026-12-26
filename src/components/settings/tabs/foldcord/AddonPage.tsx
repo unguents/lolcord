@@ -277,7 +277,7 @@ interface Row {
 }
 
 export function ThemesPage() {
-    const settings = useSettings(["enabledThemes", "themeLinks", "enabledThemeLinks", "pinnedThemes", "themeNames", "themeActivationModes.*"]);
+    const settings = useSettings(["enabledThemes", "themeLinks", "enabledThemeLinks", "pinnedThemes", "themeNames.*", "themeActivationModes.*"]);
     const [mode, setMode] = useState<"installed" | "browse">("installed");
     const [themes, setThemes] = useState<UserThemeHeader[] | null>(null);
     const [store, setStore] = useState<StoreTheme[] | null>(storeCache);

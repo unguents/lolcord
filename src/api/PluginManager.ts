@@ -419,29 +419,53 @@ export const initPluginManager = onlyOnce(function init() {
 
     const neededApiPlugins = new Set<string>();
 
-    // First round-trip to mark and force enable dependencies
-    //
-    // FIXME: might need to revisit this if there's ever nested (dependencies of dependencies) dependencies since this only
-    // goes for the top level and their children, but for now this works okay with the current API plugins
-    for (const p of pluginsValues) if (isPluginEnabled(p.name)) {
-        p.dependencies?.forEach(d => {
-            const dep = Plugins[d];
+    // Resolve the complete dependency graph before computing required API plugins.
+    const resolvedDependencies = new Set<string>();
+    const dependencyTraversal = new Set<string>();
+
+    function enableDependenciesRecursive(plugin: Plugin) {
+        for (const name of plugin.dependencies ?? []) {
+            const dep = Plugins[name];
 
             if (!dep) {
-                const error = new Error(`Plugin ${p.name} has unresolved dependency ${d}`);
+                const error = new Error(`Plugin ${plugin.name} has unresolved dependency ${name}`);
 
-                if (IS_DEV) {
-                    throw error;
-                }
-
+                if (IS_DEV) throw error;
                 logger.warn(error);
-                return;
+                continue;
             }
 
-            settings[d].enabled = true;
-            dep.isDependency = true;
-        });
+            if (dependencyTraversal.has(name)) {
+                const error = new Error(`Plugin ${plugin.name} has a circular dependency involving ${name}`);
 
+                if (IS_DEV) throw error;
+                logger.warn(error);
+                continue;
+            }
+
+            settings[name].enabled = true;
+            dep.isDependency = true;
+
+            if (resolvedDependencies.has(name)) continue;
+
+            dependencyTraversal.add(name);
+            enableDependenciesRecursive(dep);
+            dependencyTraversal.delete(name);
+            resolvedDependencies.add(name);
+        }
+    }
+
+    for (const p of pluginsValues) {
+        if (!isPluginEnabled(p.name)) continue;
+
+        dependencyTraversal.add(p.name);
+        enableDependenciesRecursive(p);
+        dependencyTraversal.delete(p.name);
+    }
+
+    // Collect API dependencies only after the full plugin dependency graph
+    // has been enabled, so nested plugins are included regardless of order.
+    for (const p of pluginsValues) if (isPluginEnabled(p.name)) {
         if (p.commands?.length) neededApiPlugins.add("CommandsAPI");
         if (p.onBeforeMessageEdit || p.onBeforeMessageSend || p.onMessageClick) neededApiPlugins.add("MessageEventsAPI");
         if (p.chatBarButton) neededApiPlugins.add("ChatInputButtonAPI");
@@ -464,7 +488,6 @@ export const initPluginManager = onlyOnce(function init() {
             p[key] &&= (p[key] as Function).bind(p) as any;
         }
     }
-
     for (const p of neededApiPlugins) {
         Plugins[p].isDependency = true;
         settings[p].enabled = true;

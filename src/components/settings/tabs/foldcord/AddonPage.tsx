@@ -20,7 +20,7 @@ import ThemesTab from "../themes";
 
 const cl = classNameFactory("fc-addons-");
 
-type Sort = "name" | "enabled";
+type Sort = "name" | "enabled" | "favorite";
 
 const uniqueTags = (values: Array<string[] | undefined>) => [...new Set(values.flatMap(tags => tags ?? []).map(tag => tag.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
@@ -90,7 +90,9 @@ export function PluginsPage() {
         .filter(p => (status === "all" || isPluginEnabled(p.name) === (status === "enabled")) && (category === "all" || p.tags?.some(tag => tag === category)) && (!q || (p.displayName || p.name).toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.tags?.some(t => t.toLowerCase().includes(q))))
         .sort((a, b) => sort === "enabled"
             ? Number(isPluginEnabled(b.name)) - Number(isPluginEnabled(a.name)) || (a.displayName || a.name).localeCompare(b.displayName || b.name)
-            : (a.displayName || a.name).localeCompare(b.displayName || b.name));
+            : sort === "favorite"
+                ? Number(!!Settings.plugins[b.name]?.isFavorite) - Number(!!Settings.plugins[a.name]?.isFavorite) || (a.displayName || a.name).localeCompare(b.displayName || b.name)
+                : (a.displayName || a.name).localeCompare(b.displayName || b.name));
 
     const onRestartNeeded = () => promptToRestart("reload", { subtitle: "Reload Discord to finish turning this plugin on or off." });
 
@@ -132,6 +134,7 @@ export function PluginsPage() {
                         <select value={sort} onChange={e => setSort(e.currentTarget.value as Sort)}>
                             <option value="name">Name</option>
                             <option value="enabled">Enabled first</option>
+                            <option value="favorite">Favorites first</option>
                         </select>
                     </label>
                     <div className={cl("views")}>

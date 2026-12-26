@@ -45,6 +45,11 @@
 }
 
 .vc-settings-theme-menu-button {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
     cursor: pointer;
     color: var(--interactive-icon-default, var(--interactive-normal));
     display: flex;
@@ -54,6 +59,11 @@
 
 .vc-settings-theme-menu-button:hover {
     color: var(--interactive-icon-hover, var(--interactive-hover));
+}
+
+.vc-settings-theme-menu-button:focus-visible {
+    outline: 2px solid var(--focus-primary);
+    outline-offset: 3px;
 }
 
 .vc-settings-theme-footer-pin-icon {

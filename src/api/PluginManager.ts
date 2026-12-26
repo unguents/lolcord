@@ -150,14 +150,14 @@ export function startDependenciesRecursive(p: Plugin) {
     const failures: string[] = [];
 
     for (const name of p.dependencies ?? []) {
-        if (settings[name].enabled) continue;
-
         const dep = Plugins[name];
         if (!dep) {
             failures.push(name);
             logger.error(`Plugin ${p.name} has an unresolved dependency ${name}`);
             continue;
         }
+
+        if (settings[name].enabled) continue;
 
         const nested = startDependenciesRecursive(dep);
         failures.push(...nested.failures);

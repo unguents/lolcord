@@ -18,7 +18,7 @@ import cloudCordSync from "file://./cloudcord-icons/cloud-sync.svg?base64";
 import cloudCordPlugins from "file://./cloudcord-icons/plugins.svg?base64";
 import cloudCordThemes from "file://./cloudcord-icons/themes.svg?base64";
 import lolcordMark from "file://./lolcord-mark.svg?base64";
-import type { ComponentType } from "react";
+import type { ComponentType, KeyboardEvent } from "react";
 
 import ChangelogTab from "../changelog";
 import PatchHelperTab from "../patchHelper";
@@ -132,7 +132,7 @@ function TabbedPage({ tabs }: { tabs: SubTab[]; }) {
     const currentIndex = Math.max(0, shown.findIndex(t => t[0] === current));
     const Current = shown[currentIndex][1];
 
-    const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
         let nextIndex = index;
         switch (event.key) {
             case "ArrowRight":

@@ -17,16 +17,49 @@
 */
 
 import { app } from "electron";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "fs";
+import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 const suffix = IS_DEV ? "dev" : "";
 
-export const DATA_DIR = process.env.EQUICORD_USER_DATA_DIR ?? (
-    process.env.DISCORD_USER_DATA_DIR
-        ? join(process.env.DISCORD_USER_DATA_DIR, "..", "EquicordData", suffix)
-        : join(app.getPath("userData"), "..", "Foldcord", suffix)
-);
+function resolveDataDir() {
+    // Respect an explicitly configured data directory.
+    if (process.env.EQUICORD_USER_DATA_DIR) return process.env.EQUICORD_USER_DATA_DIR;
+
+    const discordUserDataDir = process.env.DISCORD_USER_DATA_DIR ?? app.getPath("userData");
+    const dataParent = join(discordUserDataDir, "..");
+    const lolcordDataDir = join(dataParent, "Lolcord", suffix);
+    const migrationMarker = join(lolcordDataDir, ".lolcord-data-migrated");
+
+    if (!existsSync(migrationMarker)) {
+        const legacyDataDirs = process.env.DISCORD_USER_DATA_DIR
+            ? [
+                join(process.env.DISCORD_USER_DATA_DIR, "..", "EquicordData", suffix),
+                join(app.getPath("userData"), "..", "Foldcord", suffix)
+            ]
+            : [
+                join(app.getPath("userData"), "..", "Foldcord", suffix),
+                join(app.getPath("userData"), "..", "EquicordData", suffix)
+            ];
+
+        const legacyDataDir = legacyDataDirs.find(dir => dir !== lolcordDataDir && existsSync(dir));
+        if (legacyDataDir) {
+            try {
+                // Preserve the original folder and copy only missing files into Lolcord's data directory.
+                cpSync(legacyDataDir, lolcordDataDir, { recursive: true, force: false });
+                writeFileSync(migrationMarker, legacyDataDir);
+            } catch (error) {
+                // Keep using the old directory if migration cannot complete, so existing settings stay available.
+                console.error("[Lolcord] Failed to migrate user data; continuing with the legacy directory.", error);
+                return legacyDataDir;
+            }
+        }
+    }
+
+    return lolcordDataDir;
+}
+
+export const DATA_DIR = resolveDataDir();
 
 export const SETTINGS_DIR = join(DATA_DIR, "settings");
 export const THEMES_DIR = join(DATA_DIR, "themes");

@@ -38,6 +38,7 @@ import { HashLink, Newer, Updatable } from "./Components";
 interface CommonProps {
     repo: string;
     repoPending: boolean;
+    repoError: boolean;
 }
 
 function EquibopSection() {

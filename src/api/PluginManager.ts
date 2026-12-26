@@ -149,6 +149,7 @@ export function startDependenciesRecursive(p: Plugin) {
     let restartNeeded = false;
     const failures: string[] = [];
     const visiting = new Set<string>([p.name]);
+    const newlyEnabled: Array<{ plugin: Plugin; started: boolean; }> = [];
 
     function startDependencies(plugin: Plugin): boolean {
         let needsRestart = false;
@@ -185,6 +186,7 @@ export function startDependenciesRecursive(p: Plugin) {
                 logger.warn(`Enabling dependency ${name} requires restart.`);
                 restartNeeded = true;
                 needsRestart = true;
+                newlyEnabled.push({ plugin: dep, started: false });
                 continue;
             }
 
@@ -193,6 +195,8 @@ export function startDependenciesRecursive(p: Plugin) {
                 settings[name].enabled = false;
                 dep.isDependency = false;
                 failures.push(name);
+            } else {
+                newlyEnabled.push({ plugin: dep, started: true });
             }
         }
 
@@ -200,6 +204,21 @@ export function startDependenciesRecursive(p: Plugin) {
     }
 
     startDependencies(p);
+
+    // If any dependency failed, undo only the dependencies this toggle enabled.
+    // Previously enabled/required dependencies are never included in this list.
+    if (failures.length) {
+        for (const { plugin, started } of newlyEnabled.reverse()) {
+            if (started && !stopPlugin(plugin)) {
+                logger.error(`Failed to roll back dependency ${plugin.name} after a dependency failure.`);
+                continue;
+            }
+
+            settings[plugin.name].enabled = false;
+            plugin.isDependency = false;
+        }
+    }
+
     return { restartNeeded, failures };
 }
 

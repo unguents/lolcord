@@ -17,16 +17,58 @@
 */
 
 import { app } from "electron";
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "fs";
+import { copyFileSync, cpSync, existsSync, readFileSync, writeFileSync } from "fs";
 import { join } from "path";
 
 const suffix = IS_DEV ? "dev" : "";
 
-export const DATA_DIR = process.env.EQUICORD_USER_DATA_DIR ?? (
-    process.env.DISCORD_USER_DATA_DIR
-        ? join(process.env.DISCORD_USER_DATA_DIR, "..", "EquicordData", suffix)
-        : join(app.getPath("userData"), "..", "Foldcord", suffix)
-);
+function resolveDataDir() {
+    // Respect an explicitly configured data directory.
+    if (process.env.EQUICORD_USER_DATA_DIR) return process.env.EQUICORD_USER_DATA_DIR;
+
+    const discordUserDataDir = process.env.DISCORD_USER_DATA_DIR ?? app.getPath("userData");
+    const dataParent = join(discordUserDataDir, "..");
+    const lolcordDataDir = join(dataParent, "Lolcord", suffix);
+    const migrationMarker = join(lolcordDataDir, ".lolcord-data-migrated");
+
+    if (!existsSync(migrationMarker)) {
+        const legacyDataDirs = process.env.DISCORD_USER_DATA_DIR
+            ? [
+                join(process.env.DISCORD_USER_DATA_DIR, "..", "EquicordData", suffix),
+                join(app.getPath("userData"), "..", "Foldcord", suffix)
+            ]
+            : [
+                join(app.getPath("userData"), "..", "Foldcord", suffix),
+                join(app.getPath("userData"), "..", "EquicordData", suffix)
+            ];
+        const existingLegacyDirs = [...new Set(legacyDataDirs)]
+            .filter(dir => dir !== lolcordDataDir && existsSync(dir));
+        const fallbackDataDir = existingLegacyDirs.find(dir => existsSync(join(dir, "settings"))) ?? existingLegacyDirs[0]!;
+
+        if (existingLegacyDirs.length) {
+            try {
+                // Preserve every original folder. Copy in priority order, filling only files
+                // that are not already present in Lolcord's new data directory.
+                for (const legacyDataDir of existingLegacyDirs) {
+                    cpSync(legacyDataDir, lolcordDataDir, {
+                        recursive: true,
+                        force: false,
+                        filter: source => !source.endsWith(".asar") && !source.endsWith(".asar.new")
+                    });
+                }
+                writeFileSync(migrationMarker, existingLegacyDirs.join("\\n"));
+            } catch (error) {
+                // Keep using the highest-priority old directory if migration cannot complete.
+                console.error("[Lolcord] Failed to migrate user data; continuing with the legacy directory.", error);
+                return fallbackDataDir;
+            }
+        }
+    }
+
+    return lolcordDataDir;
+}
+
+export const DATA_DIR = resolveDataDir();
 
 export const SETTINGS_DIR = join(DATA_DIR, "settings");
 export const THEMES_DIR = join(DATA_DIR, "themes");

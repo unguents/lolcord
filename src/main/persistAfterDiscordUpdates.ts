@@ -22,7 +22,7 @@ function patchLatest() {
         const stale = findStaleSibling(dirname(process.execPath));
         if (stale) patchResourcesDir(stale, join(__dirname, "patcher.js"));
     } catch (err) {
-        console.error("[Foldcord] Failed to repatch latest host update", err);
+        console.error("[Lolcord] Failed to repatch latest host update", err);
     }
 }
 

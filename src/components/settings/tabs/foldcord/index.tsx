@@ -72,7 +72,7 @@ function AddonTile({ title, count, sub, onClick, icon }: { title: string; count:
 }
 
 function HomeTab() {
-    const { enabledThemes, themeLinks } = useSettings(["enabledThemes", "themeLinks", "plugins.*"]);
+    const { enabledThemes, enabledThemeLinks } = useSettings(["enabledThemes", "enabledThemeLinks", "plugins.*"]);
     const userFacing = listablePlugins();
     const enabledCount = userFacing.filter(p => Settings.plugins[p.name]?.enabled).length;
 
@@ -89,7 +89,7 @@ function HomeTab() {
             <div className={cl("label")}>Addons</div>
             <div className={cl("tiles")}>
                 <AddonTile title="Plugins" count={userFacing.length} sub={enabledCount + " enabled"} onClick={openAddons} icon={cloudCordIcon(cloudCordPlugins)} />
-                <AddonTile title="Themes" count={enabledThemes.length + themeLinks.length} sub="in use" onClick={openAddons} icon={cloudCordIcon(cloudCordThemes)} />
+                <AddonTile title="Themes" count={enabledThemes.length + enabledThemeLinks.length} sub="in use" onClick={openAddons} icon={cloudCordIcon(cloudCordThemes)} />
             </div>
 
             <div className={cl("label")}>Quick actions</div>

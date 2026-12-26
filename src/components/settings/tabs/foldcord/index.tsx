@@ -62,7 +62,7 @@ const openAddons = () => SettingsRouter.openUserSettings("foldcord_addons_panel"
 
 function AddonTile({ title, count, sub, onClick, icon }: { title: string; count: number | string; sub: string; onClick(): void; icon?: string; }) {
     return (
-        <button className={cl("tile")} onClick={onClick}>
+        <button type="button" className={cl("tile")} onClick={onClick}>
             {icon && <img className={cl("tile-icon")} src={icon} alt="" draggable={false} />}
             <span className={cl("tile-count")}>{count}</span>
             <span className={cl("tile-title")}>{title}</span>
@@ -72,7 +72,7 @@ function AddonTile({ title, count, sub, onClick, icon }: { title: string; count:
 }
 
 function HomeTab() {
-    const { enabledThemes, themeLinks } = useSettings(["enabledThemes", "themeLinks"]);
+    const { enabledThemes, themeLinks } = useSettings(["enabledThemes", "themeLinks", "plugins.*"]);
     const userFacing = listablePlugins();
     const enabledCount = userFacing.filter(p => Settings.plugins[p.name]?.enabled).length;
 

@@ -157,7 +157,7 @@ export function startDependenciesRecursive(p: Plugin) {
             continue;
         }
 
-        if (settings[name].enabled) continue;
+        if (isPluginEnabled(name)) continue;
 
         const nested = startDependenciesRecursive(dep);
         failures.push(...nested.failures);

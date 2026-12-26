@@ -448,8 +448,8 @@ export function ThemesPage() {
                         </select>
                     </label>
                     <div className={cl("views")}>
-                        <button type="button" className={cl("view", { "view-on": !grid })} title="List view" aria-pressed={!grid} onClick={() => setGrid(false)}><ListIcon /></button>
-                        <button type="button" className={cl("view", { "view-on": grid })} title="Grid view" aria-pressed={grid} onClick={() => setGrid(true)}><GridIcon /></button>
+                        <button type="button" className={cl("view", { "view-on": !grid })} title="List view" aria-label="List view" aria-pressed={!grid} onClick={() => setGrid(false)}><ListIcon /></button>
+                        <button type="button" className={cl("view", { "view-on": grid })} title="Grid view" aria-label="Grid view" aria-pressed={grid} onClick={() => setGrid(true)}><GridIcon /></button>
                     </div>
                 </div>
             </div>

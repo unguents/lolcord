@@ -175,25 +175,39 @@ function ThemesTab() {
     }
 
     async function doUploadThemes(files: ArrayLike<File>) {
-        const uploads = Array.from(files, file => {
-            const { name } = file;
-            if (!name.toLowerCase().endsWith(".css")) return;
+        const cssFiles = Array.from(files).filter(file => file.name.toLowerCase().endsWith(".css"));
+        if (!cssFiles.length) return;
 
-            return new Promise<void>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    VencordNative.themes.uploadTheme(name, reader.result as string)
-                        .then(resolve)
-                        .catch(reject);
-                };
-                reader.onerror = () => reject(reader.error ?? new Error(`Failed to read ${name}`));
-                reader.onabort = () => reject(new Error(`Reading ${name} was cancelled`));
-                reader.readAsText(file);
-            });
-        });
+        const results = await Promise.allSettled(cssFiles.map(file => new Promise<void>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+                VencordNative.themes.uploadTheme(file.name, reader.result as string)
+                    .then(resolve)
+                    .catch(reject);
+            };
+            reader.onerror = () => reject(reader.error ?? new Error(`Failed to read ${file.name}`));
+            reader.onabort = () => reject(new Error(`Reading ${file.name} was cancelled`));
+            reader.readAsText(file);
+        })));
 
-        await Promise.all(uploads);
-        await refreshLocalThemes();
+        try {
+            await refreshLocalThemes();
+        } catch (error) {
+            const reason = error instanceof Error ? error.message : String(error);
+            showToast({ text: `Themes uploaded, but the installed list couldn't be refreshed: ${reason.slice(0, 120)}`, variant: "critical" } as any);
+            return;
+        }
+
+        const failed = results.filter(result => result.status === "rejected").length;
+        if (failed) {
+            const firstFailure = results.find(result => result.status === "rejected");
+            const reason = firstFailure?.status === "rejected"
+                ? firstFailure.reason instanceof Error ? firstFailure.reason.message : String(firstFailure.reason)
+                : "";
+            showToast({ text: `Uploaded ${cssFiles.length - failed} of ${cssFiles.length} themes; ${failed} failed.${reason ? ` ${reason.slice(0, 120)}` : ""}`, variant: "critical" } as any);
+        } else {
+            showToast({ text: `Uploaded ${cssFiles.length} theme${cssFiles.length === 1 ? "" : "s"}.`, variant: "success" } as any);
+        }
     }
 
     async function onFileUpload(e: SyntheticEvent<HTMLInputElement>) {

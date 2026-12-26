@@ -256,7 +256,7 @@ function ThemesTab() {
         const themes = await Promise.all(
             settings.themeLinks.map(async link => {
                 try {
-                    const res = await fetch(link, { signal: AbortSignal.timeout(20_000) });
+                    const res = await fetch(link);
                     if (!res.ok) throw new Error(`Failed to fetch ${link}`);
                     const css = await res.text();
                     inferAndStoreThemeActivationMode(link, css);

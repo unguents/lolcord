@@ -176,16 +176,33 @@ export async function uploadSettingsBackup(type: BackupType = "all", showToast =
         const file = await chooseFile("application/json");
         if (!file) return;
 
-        const reader = new FileReader();
-        reader.onload = async () => {
-            try {
-                await importSettings(reader.result as string, type);
-                if (showToast) toastSuccess();
-            } catch (err) {
-                logger.error(err);
+        await new Promise<void>(resolve => {
+            const reader = new FileReader();
+            const reportReadError = (err: unknown) => {
+                logger.error("Failed to read settings backup:", err);
                 if (showToast) toastFailure(err);
+                resolve();
+            };
+
+            reader.onload = async () => {
+                try {
+                    await importSettings(reader.result as string, type);
+                    if (showToast) toastSuccess();
+                } catch (err) {
+                    logger.error(err);
+                    if (showToast) toastFailure(err);
+                } finally {
+                    resolve();
+                }
+            };
+            reader.onerror = () => reportReadError(reader.error ?? new Error("Failed to read settings backup"));
+            reader.onabort = () => reportReadError(new Error("Reading the settings backup was cancelled"));
+
+            try {
+                reader.readAsText(file);
+            } catch (err) {
+                reportReadError(err);
             }
-        };
-        reader.readAsText(file);
+        });
     }
 }

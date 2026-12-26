@@ -145,6 +145,7 @@ function ThemesTab() {
     const [currentThemeLink, setCurrentThemeLink] = useState("");
     const [themeLinkValid, setThemeLinkValid] = useState(false);
     const [userThemes, setUserThemes] = useState<UserThemeHeader[] | null>(null);
+    const [localThemesError, setLocalThemesError] = useState<string | null>(null);
     const [onlineThemes, setOnlineThemes] = useState<(UserThemeHeader & { link: string; })[] | null>(null);
     const [themeNames, setThemeNames] = useState<Record<string, string>>(() => {
         return settings.themeNames ?? {};
@@ -161,8 +162,13 @@ function ThemesTab() {
     }
 
     async function refreshLocalThemes() {
-        const themes = await VencordNative.themes.getThemesList();
-        setUserThemes(themes);
+        setLocalThemesError(null);
+        try {
+            const themes = await VencordNative.themes.getThemesList();
+            setUserThemes(themes);
+        } catch (error) {
+            setLocalThemesError(error instanceof Error ? error.message : "Could not load installed themes.");
+        }
     }
 
     function onLocalThemeChange(fileName: string, value: boolean) {
@@ -495,9 +501,19 @@ function ThemesTab() {
                 </div>
             </div>
 
-            {userThemes === null ? (
+            {localThemesError && (
+                <ErrorCard className={classes(cl("error-card"), Margins.top16)}>
+                    <Heading className={Margins.bottom8}>Couldn't load installed themes</Heading>
+                    <Paragraph className={Margins.bottom8}>{localThemesError}</Paragraph>
+                    <Button size="small" variant="secondary" onClick={() => void refreshLocalThemes()}>
+                        Retry
+                    </Button>
+                </ErrorCard>
+            )}
+
+            {userThemes === null && !localThemesError ? (
                 <Paragraph color="text-muted" className={Margins.top16}>Loading themes...</Paragraph>
-            ) : filteredThemes.length === 0 ? (
+            ) : localThemesError ? null : filteredThemes.length === 0 ? (
                 <Paragraph color="text-muted" className={Margins.top16}>
                     {allThemes.length === 0
                         ? "No themes installed yet. Add theme files to your themes folder or add an online theme above to get started."

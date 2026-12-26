@@ -155,15 +155,15 @@ function ThemesTab() {
     const onlineThemeRequestId = useRef(0);
 
     useEffect(() => {
-        void updateThemes();
+        void refreshLocalThemes();
+    }, []);
+
+    useEffect(() => {
+        void refreshOnlineThemes();
         return () => {
             onlineThemeRequestId.current++;
         };
-    }, []);
-
-    async function updateThemes() {
-        await Promise.allSettled([refreshLocalThemes(), refreshOnlineThemes()]);
-    }
+    }, [settings.themeLinks]);
 
     async function refreshLocalThemes() {
         const themes = await VencordNative.themes.getThemesList();
@@ -251,7 +251,6 @@ function ThemesTab() {
 
         settings.themeLinks = [...settings.themeLinks, link];
         setCurrentThemeLink("");
-        refreshOnlineThemes();
     }
 
     // This condition is compile time so conditional hook is okay
@@ -305,7 +304,6 @@ function ThemesTab() {
     function deleteThemeLink(link: string) {
         settings.themeLinks = settings.themeLinks.filter(f => f !== link);
         clearThemeState(link);
-        refreshOnlineThemes();
     }
 
     function setThemeActivationMode(themeId: string, mode: ThemeActivationMode) {

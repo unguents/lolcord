@@ -110,7 +110,7 @@ function PatchHelper() {
         <SettingsTab>
             <Heading className={Margins.top16}>Patch Helper</Heading>
             <Paragraph className={Margins.bottom16}>
-                A developer tool to help you create patches for Foldcord plugins.
+                A developer tool to help you create patches for Lolcord plugins.
             </Paragraph>
 
             <Heading className={Margins.bottom8}>Full Patch</Heading>

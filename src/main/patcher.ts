@@ -156,7 +156,7 @@ if (!IS_VANILLA) {
     process.env.DATA_DIR = join(app.getPath("userData"), "..", "Foldcord");
     if (settings.plugins?.NoTrack?.disableStackDumping !== false) process.env.ELECTRON_ENABLE_STACK_DUMPING = "true";
 } else {
-    console.log("[Lolcord] Running in vanilla mode. Not loading Foldcord");
+    console.log("[Lolcord] Running in vanilla mode. Not loading Lolcord");
 }
 
 console.log("[Lolcord] Loading original Discord app.asar");

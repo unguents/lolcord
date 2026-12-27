@@ -49,7 +49,17 @@ export async function loadPresets(section: PresetSection) {
         activeScopeKey = key;
         const stored = await DataStore.get(key);
         if (stored && Array.isArray(stored)) {
-            resetPresets(stored);
+            const hasSyncMetadata = stored.every(preset => preset?.__lolcordSync?.id);
+            if (hasSyncMetadata) {
+                resetPresets(stored);
+            } else {
+                const tombstones = await DataStore.get<Record<string, number>>(getProfileSetTombstoneKey(userId)) ?? {};
+                const prepared = prepareProfileSetsForSave(stored, [], tombstones);
+                resetPresets(prepared.presets);
+                await DataStore.set(key, prepared.presets);
+                await DataStore.set(getProfileSetTombstoneKey(userId), prepared.tombstones);
+                scheduleCloudSettingsSync();
+            }
             return;
         }
 

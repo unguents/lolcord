@@ -209,10 +209,18 @@ const FoldcordPage = () => <TabbedPage tabs={[
     ["Patch Helper", PatchHelperTab, PatchHelperIcon],
 ]} />;
 
-const AddonsPage = () => <TabbedPage initialTab={preferredAddonTab} tabs={[
-    ["Plugins", PluginsPage, PluginsIcon],
-    ["Themes", ThemesPage, PaintbrushIcon],
-]} />;
+const AddonsPage = () => {
+    const [initialTab] = useState(() => {
+        const tab = preferredAddonTab;
+        preferredAddonTab = "Plugins";
+        return tab;
+    });
+
+    return <TabbedPage initialTab={initialTab} tabs={[
+        ["Plugins", PluginsPage, PluginsIcon],
+        ["Themes", ThemesPage, PaintbrushIcon],
+    ]} />;
+};
 
 export const AddonsTab = wrapTab(AddonsPage, "Addons");
 export default wrapTab(FoldcordPage, "Lolcord");

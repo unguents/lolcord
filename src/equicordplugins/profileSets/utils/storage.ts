@@ -61,6 +61,7 @@ export async function loadPresets(section: PresetSection) {
             if (legacyToUse) {
                 resetPresets(legacyToUse);
                 await DataStore.set(key, legacyToUse);
+                scheduleCloudSettingsSync();
                 await DataStore.del(legacyKey);
                 await DataStore.del(LEGACY_PRESETS_KEY);
                 return;

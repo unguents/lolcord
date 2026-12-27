@@ -1,0 +1,56 @@
+name: Lolcord Windows Release
+
+on:
+    push:
+        tags:
+            - "v*"
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        name: Build and publish Windows desktop client
+        runs-on: windows-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+            - name: Setup PNPM
+              uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+              with:
+                  runtime: node@v24
+                  require-lockfile: true
+
+            - name: Build Windows installer and client payload
+              shell: bash
+              run: bash installer/build.sh
+
+            - name: Verify and checksum release assets
+              shell: bash
+              run: |
+                  test -s installer/out/LolcordInstaller.exe
+                  test -s installer/out/desktop.asar
+                  cd installer/out
+                  sha256sum LolcordInstaller.exe desktop.asar > Lolcord-Windows-SHA256SUMS.txt
+
+            - name: Publish GitHub release
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+                    gh release upload "$GITHUB_REF_NAME" \
+                      installer/out/LolcordInstaller.exe \
+                      installer/out/desktop.asar \
+                      installer/out/Lolcord-Windows-SHA256SUMS.txt \
+                      --clobber
+                  else
+                    gh release create "$GITHUB_REF_NAME" \
+                      installer/out/LolcordInstaller.exe \
+                      installer/out/desktop.asar \
+                      installer/out/Lolcord-Windows-SHA256SUMS.txt \
+                      --title "Lolcord $GITHUB_REF_NAME" \
+                      --generate-notes \
+                      --verify-tag
+                  fi

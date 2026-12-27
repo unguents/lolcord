@@ -112,6 +112,32 @@ function HomeTab() {
                 >
                     <UserIcon width={18} height={18} />Profile Editor
                 </button>
+                <button
+                    type="button"
+                    className={cl("action")}
+                    onClick={() => {
+                        const profileSets = plugins.ProfileSets as any;
+                        const openSets = profileSets?.toolboxActions?.["Open Profile Sets"];
+                        if (typeof openSets === "function") openSets();
+                        else if (profileSets) openPluginModal(profileSets);
+                    }}
+                    disabled={!plugins.ProfileSets}
+                >
+                    <UserIcon width={18} height={18} />Profile Sets
+                </button>
+                <button
+                    type="button"
+                    className={cl("action")}
+                    onClick={() => {
+                        const themeLibrary = plugins.ThemeLibrary as any;
+                        const openLibrary = themeLibrary?.toolboxActions?.["Open Theme Library"];
+                        if (typeof openLibrary === "function") openLibrary();
+                        else if (themeLibrary) openPluginModal(themeLibrary);
+                    }}
+                    disabled={!plugins.ThemeLibrary}
+                >
+                    <PaintbrushIcon width={18} height={18} />Theme Library
+                </button>
                 <button type="button" className={cl("action")} onClick={() => VencordNative.quickCss.openEditor()}><PaintbrushIcon width={18} height={18} />QuickCSS</button>
                 {!IS_WEB && <button type="button" className={cl("action")} onClick={() => VencordNative.settings.openFolder()}><FolderIcon width={18} height={18} />Settings folder</button>}
                 {!IS_WEB && <button type="button" className={cl("action")} onClick={relaunch}><RestartIcon width={18} height={18} />Relaunch</button>}

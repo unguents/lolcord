@@ -6,10 +6,11 @@
 
 import { DataStore } from "@api/index";
 import { scheduleCloudSettingsSync } from "@api/SettingsSync/cloudSync";
-import { getProfileSetTombstoneKey, prepareProfileSetsForSave } from "./sync";
 import { Logger } from "@utils/Logger";
 import { ProfilePreset } from "@vencord/discord-types";
 import { UserStore } from "@webpack/common";
+
+import { getProfileSetTombstoneKey, prepareProfileSetsForSave } from "./sync";
 
 const logger = new Logger("ProfilePresets");
 const LEGACY_PRESETS_KEY = "ProfileDataset";

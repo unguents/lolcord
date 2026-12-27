@@ -61,7 +61,7 @@ export function prepareProfileSetsForSave(
     previous: any[] = [],
     tombstones: Tombstones = {},
     now = Date.now()
-): { presets: Preset[]; tombstones: Tombstones; } {
+): { presets: any[]; tombstones: Tombstones; } {
     const previousById = new Map(
         previous.filter(p => p.__lolcordSync?.id).map(p => [p.__lolcordSync!.id, p])
     );

@@ -82,31 +82,31 @@ const notify = (window: BaseWindow | undefined, title: string, message: string) 
 function createVencordMenuItems(): MenuItemConstructorOptions[] {
     return [
         {
-            label: "Foldcord",
+            label: "Lolcord",
             submenu: [
                 {
-                    label: "About Foldcord",
+                    label: "About Lolcord",
                     click: () => openAboutWindow()
                 },
                 {
-                    label: "Update Foldcord",
+                    label: "Update Lolcord",
                     async click(_item, window) {
                         try {
                             const updateAvailable = await updater.fetchUpdate();
                             if (!updateAvailable) {
-                                return notify(window, "No Update Available", "You are already using the latest version of Foldcord.");
+                                return notify(window, "No Update Available", "You are already using the latest version of Lolcord.");
                             }
 
                             const result = await updater.applyUpdate();
                             if (!result) {
-                                return notify(window, "Update Failed", "Failed to apply the update for Foldcord.");
+                                return notify(window, "Update Failed", "Failed to apply the update for Lolcord.");
                             }
 
-                            await notify(window, "Update Successful", "Now relaunching Foldcord to apply the update.");
+                            await notify(window, "Update Successful", "Now relaunching Lolcord to apply the update.");
                             app.relaunch();
                             app.exit();
                         } catch (e) {
-                            notify(window, "Update Error", `An error occurred while updating Foldcord.\n\n${String(e)}`);
+                            notify(window, "Update Error", `An error occurred while updating Lolcord.\n\n${String(e)}`);
                         }
                     }
                 },
@@ -128,7 +128,7 @@ export function patchTrayMenu(): void {
     const originalBuildFromTemplate = Menu.buildFromTemplate;
 
     Menu.buildFromTemplate = function (template: MenuItemConstructorOptions[]) {
-        const alreadyPatched = template.some(item => item.label === "Foldcord");
+        const alreadyPatched = template.some(item => item.label === "Lolcord");
         if (isTrayMenu(template) && !alreadyPatched) {
             const insertIndex = findInsertIndex(template);
             const vencordItems = createVencordMenuItems();

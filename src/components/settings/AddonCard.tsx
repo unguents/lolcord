@@ -23,7 +23,7 @@ import { Badge } from "@components/Badge";
 import { BaseText } from "@components/BaseText";
 import { Switch } from "@components/Switch";
 import { classNameFactory } from "@utils/css";
-import { Tooltip, useRef } from "@webpack/common";
+import { React, Tooltip, useRef } from "@webpack/common";
 import type { MouseEventHandler, ReactNode } from "react";
 
 const cl = classNameFactory("vc-addon-");
@@ -46,6 +46,7 @@ interface Props {
 }
 
 export function AddonCard({ disabled, isNew, sourceBadge, tooltip, name, infoButton, footer, author, enabled, setEnabled, description, onMouseEnter, onMouseLeave }: Props) {
+    const titleId = React.useId();
     const titleRef = useRef<HTMLDivElement>(null);
     const titleContainerRef = useRef<HTMLDivElement>(null);
 
@@ -60,6 +61,7 @@ export function AddonCard({ disabled, isNew, sourceBadge, tooltip, name, infoBut
                     <BaseText size="md" weight="bold" className={cl("name")}>
                         <div ref={titleContainerRef} className={cl("title-container")}>
                             <div
+                                id={titleId}
                                 ref={titleRef}
                                 className={cl("title")}
                                 onMouseOver={() => {
@@ -101,6 +103,7 @@ export function AddonCard({ disabled, isNew, sourceBadge, tooltip, name, infoBut
                     checked={enabled}
                     onChange={setEnabled}
                     disabled={disabled}
+                    aria-labelledby={titleId}
                 />
             </div>
 

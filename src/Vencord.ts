@@ -42,7 +42,7 @@ import { showNotice } from "./api/Notices";
 import { NotificationData, showNotification } from "./api/Notifications";
 import { initPluginManager, PMLogger, startAllPlugins } from "./api/PluginManager";
 import { PlainSettings, Settings, SettingsStore } from "./api/Settings";
-import { areLocalSettingsDirty, getCloudSettings, getCloudSyncDirection, markLocalSettingsDirty, putCloudSettings, shouldCloudSync } from "./api/SettingsSync/cloudSync";
+import { areLocalSettingsDirty, getCloudSettings, getCloudSyncDirection, markLocalSettingsDirty, putCloudSettings, retryCloudSettingsSync, shouldCloudSync } from "./api/SettingsSync/cloudSync";
 import { relaunch } from "./utils/native";
 import { checkForUpdates, update, UpdateLogger } from "./utils/updater";
 import { onceReady } from "./webpack";
@@ -172,6 +172,13 @@ async function init() {
     startAllPlugins(StartAt.WebpackReady);
 
     syncSettings();
+
+    // Retry queued DataStore/settings changes after offline periods. The retry
+    // helper is debounced and respects the user's configured sync direction.
+    window.addEventListener("online", retryCloudSettingsSync);
+    setInterval(() => {
+        if (areLocalSettingsDirty()) retryCloudSettingsSync();
+    }, 60_000);
 
     if (!IS_DEV && !IS_WEB && !IS_UPDATER_DISABLED) {
         runUpdateCheck();

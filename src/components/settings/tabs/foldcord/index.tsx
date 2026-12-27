@@ -168,6 +168,7 @@ function TabbedPage({ tabs }: { tabs: SubTab[]; }) {
                             if (element) tabRefs.current[index] = element;
                         }}
                         role="tab"
+                        aria-label={name}
                         aria-selected={index === currentIndex}
                         aria-controls={`lolcord-tabpanel-${index}`}
                         tabIndex={index === currentIndex ? 0 : -1}

@@ -10,6 +10,7 @@ type Preset = Record<string, any> & {
     __lolcordSync?: {
         id: string;
         updatedAt: number;
+        baseUpdatedAt?: number;
     };
 };
 
@@ -29,7 +30,8 @@ function stableId(preset: Preset) {
         preset.timestamp ?? 0,
         preset.avatarDataUrl ?? null,
         preset.bannerDataUrl ?? null,
-        preset.bio ?? null
+        preset.bio ?? null,
+        contentFingerprint(preset)
     ]);
     let hash = 2166136261;
     for (let i = 0; i < source.length; i++) {
@@ -73,7 +75,10 @@ export function prepareProfileSetsForSave(
                 id,
                 updatedAt: changed
                     ? Math.max(now, (old.__lolcordSync?.updatedAt ?? 0) + 1)
-                    : (preset.__lolcordSync?.updatedAt ?? old?.__lolcordSync?.updatedAt ?? preset.timestamp ?? now)
+                    : (preset.__lolcordSync?.updatedAt ?? old?.__lolcordSync?.updatedAt ?? preset.timestamp ?? now),
+                baseUpdatedAt: changed
+                    ? old.__lolcordSync?.updatedAt ?? 0
+                    : preset.__lolcordSync?.baseUpdatedAt ?? old?.__lolcordSync?.baseUpdatedAt ?? 0
             }
         };
     });
@@ -116,20 +121,28 @@ function mergePresetLists(local: Preset[], remote: Preset[]) {
 
         const existingTime = existing.__lolcordSync?.updatedAt ?? 0;
         const incomingTime = preset.__lolcordSync?.updatedAt ?? 0;
+        const incomingDescendsFromExisting = preset.__lolcordSync?.baseUpdatedAt === existingTime;
+        const existingDescendsFromIncoming = existing.__lolcordSync?.baseUpdatedAt === incomingTime;
+        if (incomingDescendsFromExisting || existingDescendsFromIncoming) {
+            merged.set(id, incomingDescendsFromExisting ? preset : existing);
+            continue;
+        }
+
         const winner = incomingTime > existingTime ? preset : existing;
         const loser = winner === preset ? existing : preset;
         merged.set(id, winner);
 
-        // Keep the losing concurrent edit as a separate preset instead of silently
-        // discarding it. The deterministic ID prevents repeated syncs duplicating it.
-        const conflictId = `${id}-conflict-${contentFingerprint(loser)}`;
+        // Both edits diverged from a common revision. Keep the losing edit as a
+        // separate preset rather than silently discarding an offline change.
+        const conflictId = id + "-conflict-" + contentFingerprint(loser);
         if (!merged.has(conflictId)) {
             merged.set(conflictId, {
                 ...loser,
-                name: `${loser.name ?? "Profile"} (conflict copy)`,
+                name: (loser.name ?? "Profile") + " (conflict copy)",
                 __lolcordSync: {
                     id: conflictId,
-                    updatedAt: loser.__lolcordSync?.updatedAt ?? 0
+                    updatedAt: loser.__lolcordSync?.updatedAt ?? 0,
+                    baseUpdatedAt: loser.__lolcordSync?.baseUpdatedAt ?? 0
                 }
             });
         }

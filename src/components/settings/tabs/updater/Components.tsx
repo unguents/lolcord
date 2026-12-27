@@ -21,6 +21,7 @@ import { runWithDispatch } from "./runWithDispatch";
 export interface CommonProps {
     repo: string;
     repoPending: boolean;
+    repoError?: boolean;
 }
 
 export function HashLink({ repo, hash, disabled = false }: { repo: string, hash: string, disabled?: boolean; }) {
@@ -31,7 +32,7 @@ export function HashLink({ repo, hash, disabled = false }: { repo: string, hash:
     );
 }
 
-export function Changes({ updates, repo, repoPending }: CommonProps & { updates: typeof changes; }) {
+export function Changes({ updates, repo, repoPending, repoError }: CommonProps & { updates: typeof changes; }) {
     return (
         <Card className={Margins.top16} style={{ padding: 0 }} defaultPadding={false}>
             {updates.map(({ hash, author, message }, i) => (
@@ -44,7 +45,7 @@ export function Changes({ updates, repo, repoPending }: CommonProps & { updates:
                 >
                     <Flex style={{ alignItems: "center", gap: 8 }}>
                         <code style={{ color: "var(--text-link)" }}>
-                            <HashLink {...{ repo, hash }} disabled={repoPending} />
+                            <HashLink {...{ repo, hash }} disabled={repoPending || !!repoError} />
                         </code>
                         <Span size="sm" color="text-default">
                             {message}

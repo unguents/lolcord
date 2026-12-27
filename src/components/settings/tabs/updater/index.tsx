@@ -38,6 +38,7 @@ import { HashLink, Newer, Updatable } from "./Components";
 interface CommonProps {
     repo: string;
     repoPending: boolean;
+    repoError: boolean;
 }
 
 function EquibopSection() {
@@ -80,7 +81,8 @@ function Updater() {
 
     const commonProps: CommonProps = {
         repo,
-        repoPending
+        repoPending,
+        repoError: !!err
     };
 
     return (
@@ -126,7 +128,7 @@ function Updater() {
                             </Link>
                         )
                 }
-                {" "}(<HashLink hash={gitHash} repo={repo} disabled={repoPending} />)
+                {" "}(<HashLink hash={gitHash} repo={repo} disabled={repoPending || !!err} />)
             </Paragraph>
 
             <Divider className={Margins.top20} />

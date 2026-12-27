@@ -23,14 +23,13 @@ export function getProfileSetTombstoneKey(userId: string) {
     return `${TOMBSTONE_PREFIX}${userId}`;
 }
 
-function stableId(preset: Preset, index: number) {
+function stableId(preset: Preset) {
     const source = JSON.stringify([
         preset.name ?? "",
         preset.timestamp ?? 0,
         preset.avatarDataUrl ?? null,
         preset.bannerDataUrl ?? null,
-        preset.bio ?? null,
-        index
+        preset.bio ?? null
     ]);
     let hash = 2166136261;
     for (let i = 0; i < source.length; i++) {
@@ -65,7 +64,7 @@ export function prepareProfileSetsForSave(
         previous.filter(p => p.__lolcordSync?.id).map(p => [p.__lolcordSync!.id, p])
     );
     const next = current.map((preset, index) => {
-        const id = preset.__lolcordSync?.id ?? stableId(preset, index);
+        const id = preset.__lolcordSync?.id ?? stableId(preset);
         const old = previousById.get(id);
         const changed = old && JSON.stringify(withoutSyncMetadata(old)) !== JSON.stringify(withoutSyncMetadata(preset));
         return {
@@ -89,9 +88,16 @@ export function prepareProfileSetsForSave(
     return { presets: next, tombstones };
 }
 
+function normalizeForMerge(presets: Preset[]) {
+    return presets.map(preset => preset.__lolcordSync?.id ? preset : {
+        ...preset,
+        __lolcordSync: { id: stableId(preset), updatedAt: preset.timestamp ?? 0 }
+    });
+}
+
 function mergePresetLists(local: Preset[], remote: Preset[]) {
     const merged = new Map<string, Preset>();
-    for (const preset of [...local, ...remote]) {
+    for (const preset of [...normalizeForMerge(local), ...normalizeForMerge(remote)]) {
         const id = preset.__lolcordSync?.id;
         if (!id) continue;
         const existing = merged.get(id);

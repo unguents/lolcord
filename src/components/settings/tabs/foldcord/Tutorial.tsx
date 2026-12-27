@@ -52,8 +52,16 @@ function Tutorial({ transitionState, onClose }: { transitionState: any; onClose(
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === "ArrowRight") setStep(s => Math.min(s + 1, STEPS.length - 1));
-            if (e.key === "ArrowLeft") setStep(s => Math.max(s - 1, 0));
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches("input, textarea, select"))) return;
+
+            if (e.key === "ArrowRight") {
+                e.preventDefault();
+                setStep(s => Math.min(s + 1, STEPS.length - 1));
+            } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                setStep(s => Math.max(s - 1, 0));
+            }
         };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);
@@ -67,7 +75,7 @@ function Tutorial({ transitionState, onClose }: { transitionState: any; onClose(
     return (
         <Root transitionState={transitionState} size={ModalSize.LARGE} className={cl("root")}>
             <div className={cl("wrap")}>
-                <button className={cl("skip")} onClick={() => finish(false)}>{last ? "Close" : "Skip"}</button>
+                <button type="button" className={cl("skip")} onClick={() => finish(false)}>{last ? "Close" : "Skip"}</button>
 
                 <div className={cl("stage")} key={step}>
                     {image
@@ -110,7 +118,7 @@ function Tutorial({ transitionState, onClose }: { transitionState: any; onClose(
                             )}
                 </div>
 
-                <div className={cl("text")} key={"t" + step}>
+                <div className={cl("text")} key={"t" + step} aria-live="polite" aria-atomic="true">
                     <h2 className={cl("title")}>{title}</h2>
                     <p className={cl("body")}>{body}</p>
                 </div>
@@ -118,14 +126,14 @@ function Tutorial({ transitionState, onClose }: { transitionState: any; onClose(
                 <div className={cl("footer")}>
                     <div className={cl("dots")}>
                         {STEPS.map((_, i) => (
-                            <button key={i} aria-label={`Step ${i + 1}`} className={cl("dot", { "dot-on": i === step })} onClick={() => setStep(i)} />
+                            <button type="button" key={i} aria-label={`Step ${i + 1} of ${STEPS.length}`} aria-current={i === step ? "step" : undefined} className={cl("dot", { "dot-on": i === step })} onClick={() => setStep(i)} />
                         ))}
                     </div>
                     <div className={cl("buttons")}>
-                        {step > 0 && <button className={cl("back")} onClick={() => setStep(step - 1)}>Back</button>}
+                        {step > 0 && <button type="button" className={cl("back")} onClick={() => setStep(step - 1)}>Back</button>}
                         {last
-                            ? <button className={cl("next")} onClick={() => finish(true)}>Open Addons</button>
-                            : <button className={cl("next")} onClick={() => setStep(step + 1)}>{step === 0 ? "Show me" : "Next"}</button>}
+                            ? <button type="button" className={cl("next")} onClick={() => finish(true)}>Open Addons</button>
+                            : <button type="button" className={cl("next")} onClick={() => setStep(step + 1)}>{step === 0 ? "Show me" : "Next"}</button>}
                     </div>
                 </div>
             </div>

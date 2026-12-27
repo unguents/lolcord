@@ -338,7 +338,7 @@ export function ThemesPage() {
     const operationLock = useRef(false);
     const installedFiles = new Set((themes ?? []).map(t => t.fileName));
     const install = async (t: StoreTheme) => {
-        if (operationLock.current || busy !== null) return;
+        if (operationLock.current || busy !== null || themes === null || themesLoading || themesError || installedFiles.has(t.file_name)) return;
         operationLock.current = true;
         setBusy(t.file_name);
         try {
@@ -356,7 +356,7 @@ export function ThemesPage() {
         } finally { operationLock.current = false; setBusy(null); }
     };
     const uninstall = async (fileName: string) => {
-        if (operationLock.current || busy !== null) return;
+        if (operationLock.current || busy !== null || themes === null || themesLoading || themesError || !installedFiles.has(fileName)) return;
         operationLock.current = true;
         setBusy(fileName);
         try {
@@ -486,12 +486,13 @@ export function ThemesPage() {
                                 name={r.name}
                                 author={r.author}
                                 description={r.description}
+                                disabled={themesLoading || !!themesError}
                                 enabled={r.on}
                                 setEnabled={r.set}
                                 footer={(r.version || r.remove) && (
                                     <div className={cl("card-foot")}>
                                         <span className={cl("version")}>{r.version ? "v" + r.version : ""}</span>
-                                        {r.remove && <button type="button" className={cl("remove")} aria-label={`Remove ${r.name}`} disabled={busy !== null} onClick={r.remove}>{busy === r.key ? "Removing…" : "Remove"}</button>}
+                                        {r.remove && <button type="button" className={cl("remove")} aria-label={`Remove ${r.name}`} disabled={busy !== null || themesLoading || !!themesError} onClick={r.remove}>{busy === r.key ? "Removing…" : "Remove"}</button>}
                                     </div>
                                 )}
                             />
@@ -534,10 +535,10 @@ export function ThemesPage() {
                                                     type="button"
                                                     className={cl("install", { installed: have })}
                                                     aria-label={have ? `Remove ${t.name}` : `Install ${t.name}`}
-                                                    disabled={busy !== null || themes === null || themesLoading}
+                                                    disabled={busy !== null || themes === null || themesLoading || !!themesError}
                                                     onClick={() => have ? uninstall(t.file_name) : install(t)}
                                                 >
-                                                    {themes === null || themesLoading ? "Checking…" : busy === t.file_name ? have ? "Removing…" : "Installing…" : have ? "Remove" : "Install"}
+                                                    {themesError ? "Unavailable" : themes === null || themesLoading ? "Checking…" : busy === t.file_name ? have ? "Removing…" : "Installing…" : have ? "Remove" : "Install"}
                                                 </button>
                                             </div>
                                         </div>

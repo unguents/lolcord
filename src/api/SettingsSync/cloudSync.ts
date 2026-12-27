@@ -122,6 +122,8 @@ async function applyDownloads(downloads: SyncResponse["downloads"]) {
                 const mergedEntries = mergeProfileSetsDataStoreEntries(localEntries, entries);
                 needsUpload ||= JSON.stringify(mergedEntries) !== JSON.stringify(entries);
                 await DataStore.setMany(mergedEntries);
+                if (typeof window !== "undefined")
+                    window.dispatchEvent(new Event("lolcord-profile-sets-updated"));
                 settingsChanged = true;
             } catch (e) {
                 logger.error("Failed to apply dataStore download", e);
@@ -259,7 +261,7 @@ async function putV2(manual?: boolean) {
     }
 
     delete localStorage.Vencord_settingsDirty;
-    if (needsUpload) markLocalSettingsDirty();
+    if (needsUpload && (manual || shouldCloudSync("push"))) markLocalSettingsDirty();
 }
 
 async function getV2(shouldNotify: boolean, force: boolean) {
@@ -302,7 +304,7 @@ async function getV2(shouldNotify: boolean, force: boolean) {
         });
 
     delete localStorage.Vencord_settingsDirty;
-    if (needsUpload) markLocalSettingsDirty();
+    if (needsUpload && shouldCloudSync("push")) markLocalSettingsDirty();
     return true;
 }
 

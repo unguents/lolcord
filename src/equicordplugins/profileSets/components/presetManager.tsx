@@ -51,8 +51,19 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
             setPageInput("1");
             forceUpdate();
         })();
+        const refreshPresets = () => {
+            void loadPresets(resolvedSection).then(() => {
+                if (!isActive) return;
+                setSelectedPreset(-1);
+                setCurrentPage(1);
+                setPageInput("1");
+                forceUpdate();
+            });
+        };
+        window.addEventListener("lolcord-profile-sets-updated", refreshPresets);
         return () => {
             isActive = false;
+            window.removeEventListener("lolcord-profile-sets-updated", refreshPresets);
         };
     }, [resolvedGuildId, resolvedSection]);
 

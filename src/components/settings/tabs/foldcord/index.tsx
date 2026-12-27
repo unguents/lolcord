@@ -8,7 +8,7 @@ import "./styles.css";
 
 import { isPluginEnabled, plugins } from "@api/PluginManager";
 import { Settings, useSettings } from "@api/Settings";
-import { FolderIcon, LogIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, RestartIcon, UpdaterIcon } from "@components/Icons";
+import { FolderIcon, LogIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, RestartIcon, UpdaterIcon, UserIcon } from "@components/Icons";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { classNameFactory } from "@utils/css";
 import { relaunch } from "@utils/native";
@@ -94,6 +94,19 @@ function HomeTab() {
 
             <div className={cl("label")}>Quick actions</div>
             <div className={cl("actions")}>
+                <button
+                    type="button"
+                    className={cl("action")}
+                    onClick={() => {
+                        const profilePlugin = plugins.ProfileSpoofer as any;
+                        const openEditor = profilePlugin?.toolboxActions?.["Open Profile Spoofer"];
+                        if (typeof openEditor === "function") openEditor();
+                        else if (profilePlugin) openPluginModal(profilePlugin);
+                    }}
+                    disabled={!plugins.ProfileSpoofer}
+                >
+                    <UserIcon width={18} height={18} />Profile Editor
+                </button>
                 <button type="button" className={cl("action")} onClick={() => VencordNative.quickCss.openEditor()}><PaintbrushIcon width={18} height={18} />QuickCSS</button>
                 {!IS_WEB && <button type="button" className={cl("action")} onClick={() => VencordNative.settings.openFolder()}><FolderIcon width={18} height={18} />Settings folder</button>}
                 {!IS_WEB && <button type="button" className={cl("action")} onClick={relaunch}><RestartIcon width={18} height={18} />Relaunch</button>}

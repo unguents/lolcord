@@ -7,6 +7,7 @@
 import * as DataStore from "@api/DataStore";
 import { showNotification } from "@api/Notifications";
 import { PlainSettings, Settings } from "@api/Settings";
+import { debounce } from "@shared/debounce";
 import { localStorage } from "@utils/localStorage";
 import { Logger } from "@utils/Logger";
 import { relaunch } from "@utils/native";
@@ -480,6 +481,33 @@ async function deleteV1() {
         body: "Settings deleted from cloud!",
         color: "var(--green-360)",
     });
+}
+
+
+// Keep DataStore-backed features (such as Profile Sets) in the same automatic
+// sync lifecycle as ordinary settings. Failed/offline attempts leave the dirty
+// flag intact and are retried when connectivity returns or during the retry loop.
+const runAutomaticCloudSync = debounce(async () => {
+    if (!Settings.cloud.authenticated || !Settings.cloud.settingsSync || getCloudSyncDirection() === "manual") return;
+
+    if (areLocalSettingsDirty() && shouldCloudSync("push")) {
+        await putCloudSettings();
+    } else if (shouldCloudSync("pull")) {
+        await getCloudSettings(false);
+    }
+}, 5_000);
+
+export function scheduleCloudSettingsSync() {
+    // A pull-only or manual device must not immediately pull over the local edit.
+    if (!shouldCloudSync("push")) return;
+    markLocalSettingsDirty();
+    if (typeof navigator === "undefined" || navigator.onLine)
+        runAutomaticCloudSync();
+}
+
+export function retryCloudSettingsSync() {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return;
+    runAutomaticCloudSync();
 }
 
 export function shouldCloudSync(direction: "push" | "pull") {

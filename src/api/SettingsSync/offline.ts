@@ -37,6 +37,15 @@ function deepMerge<T extends object>(target: T, source: T): T {
     return target;
 }
 
+
+function isRecord(value: unknown): value is Record<string, any> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isDataStoreEntries(value: unknown): value is [IDBValidKey, any][] {
+    return Array.isArray(value) && value.every(entry => Array.isArray(entry) && entry.length === 2);
+}
+
 function isSafeObject(obj: any) {
     if (obj == null || typeof obj !== "object") return true;
 
@@ -56,36 +65,60 @@ export async function importSettings(data: string, type: BackupType = "all", clo
     try {
         var parsed = JSON.parse(data);
     } catch (err) {
-        console.log(data);
         throw new Error("Failed to parse JSON: " + String(err));
     }
+
+    if (!isRecord(parsed))
+        throw new Error("Invalid Settings Backup");
 
     if (!isSafeObject(parsed))
         throw new Error("Unsafe Settings");
 
     switch (type) {
-        case "all": {
-            if (!cloud && (!("settings" in parsed)))
+        case "all":
+            if (!cloud && !isRecord(parsed.settings))
                 throw new Error("Invalid Settings. Plugin settings is required for this import try a different one.");
+            if (parsed.settings !== undefined && !isRecord(parsed.settings))
+                throw new Error("Invalid plugin settings data");
+            if (parsed.quickCss !== undefined && typeof parsed.quickCss !== "string")
+                throw new Error("Invalid QuickCSS data");
+            if (parsed.dataStore !== undefined && !isDataStoreEntries(parsed.dataStore))
+                throw new Error("Invalid DataStore data");
+            break;
+        case "plugins":
+            if (!isRecord(parsed.settings)) throw new Error("Plugin settings missing or invalid");
+            if (parsed.settings.plugins !== undefined && !isRecord(parsed.settings.plugins))
+                throw new Error("Plugin settings data is invalid");
+            break;
+        case "css":
+            if (typeof parsed.quickCss !== "string") throw new Error("CSS missing or invalid");
+            break;
+        case "datastore":
+            if (!isDataStoreEntries(parsed.dataStore)) throw new Error("DataStore data missing or invalid");
+            break;
+    }
 
+    switch (type) {
+        case "all": {
             if (parsed.settings) {
                 deepMerge(PlainSettings, parsed.settings);
                 await VencordNative.settings.set(PlainSettings);
             }
-            if (parsed.quickCss) await VencordNative.quickCss.set(parsed.quickCss);
+            if (typeof parsed.quickCss === "string") await VencordNative.quickCss.set(parsed.quickCss);
             if (parsed.dataStore) await DataStore.setMany(parsed.dataStore);
             break;
         }
         case "plugins": {
-            if (!parsed.settings) throw new Error("Plugin settings missing");
+            // Older plugin backups stored the full settings object; new ones
+            // contain only the plugins section. Support both formats.
+            const pluginSettings = parsed.settings.plugins ?? parsed.settings;
+            if (!isRecord(pluginSettings)) throw new Error("Plugin settings missing or invalid");
 
-            deepMerge(PlainSettings, parsed.settings);
+            deepMerge(PlainSettings.plugins, pluginSettings);
             await VencordNative.settings.set(PlainSettings);
             break;
         }
         case "css": {
-            if (!parsed.quickCss) throw new Error("CSS missing");
-
             await VencordNative.quickCss.set(parsed.quickCss);
             break;
         }
@@ -124,7 +157,7 @@ export async function exportSettings({ syncDataStore = true, type = "all", minif
             return JSON.stringify({ settings, quickCss, ...(dataStore && { dataStore }) }, null, minify ? undefined : 4);
         }
         case "plugins": {
-            return JSON.stringify({ settings }, null, minify ? undefined : 4);
+            return JSON.stringify({ settings: { plugins: settings.plugins } }, null, minify ? undefined : 4);
         }
         case "css": {
             return JSON.stringify({ quickCss }, null, minify ? undefined : 4);

@@ -5,6 +5,7 @@
  */
 
 import { DataStore } from "@api/index";
+import { scheduleCloudSettingsSync } from "@api/SettingsSync/cloudSync";
 import { Logger } from "@utils/Logger";
 import { ProfilePreset } from "@vencord/discord-types";
 import { UserStore } from "@webpack/common";
@@ -79,6 +80,7 @@ export async function savePresetsData(section?: PresetSection) {
         const userId = currentUser!.id;
         const key = section ? getPresetsKey(section, userId) : activeScopeKey!;
         await DataStore.set(key, presets);
+        scheduleCloudSettingsSync();
     } catch (err) {
         logger.error("Failed to save presets", err);
     }

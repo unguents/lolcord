@@ -58,7 +58,12 @@ const TourIcon = () => (
     <svg width={18} height={18} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-2 14.5v-9l7 4.5-7 4.5Z" /></svg>
 );
 
-const openAddons = () => SettingsRouter.openUserSettings("foldcord_addons_panel");
+let preferredAddonTab: "Plugins" | "Themes" = "Plugins";
+
+const openAddons = (tab: "Plugins" | "Themes" = "Plugins") => {
+    preferredAddonTab = tab;
+    SettingsRouter.openUserSettings("foldcord_addons_panel");
+};
 
 function AddonTile({ title, count, sub, onClick, icon }: { title: string; count: number | string; sub: string; onClick(): void; icon?: string; }) {
     return (
@@ -88,8 +93,8 @@ function HomeTab() {
 
             <div className={cl("label")}>Addons</div>
             <div className={cl("tiles")}>
-                <AddonTile title="Plugins" count={userFacing.length} sub={enabledCount + " enabled"} onClick={openAddons} icon={cloudCordIcon(cloudCordPlugins)} />
-                <AddonTile title="Themes" count={enabledThemes.length + enabledThemeLinks.length} sub="in use" onClick={openAddons} icon={cloudCordIcon(cloudCordThemes)} />
+                <AddonTile title="Plugins" count={userFacing.length} sub={enabledCount + " enabled"} onClick={() => openAddons("Plugins")} icon={cloudCordIcon(cloudCordPlugins)} />
+                <AddonTile title="Themes" count={enabledThemes.length + enabledThemeLinks.length} sub="in use" onClick={() => openAddons("Themes")} icon={cloudCordIcon(cloudCordThemes)} />
             </div>
 
             <div className={cl("label")}>Quick actions</div>
@@ -125,9 +130,9 @@ function HomeTab() {
 
 type SubTab = [name: string, Component: ComponentType<any> | null, Icon: ComponentType<IconProps>];
 
-function TabbedPage({ tabs }: { tabs: SubTab[]; }) {
+function TabbedPage({ tabs, initialTab }: { tabs: SubTab[]; initialTab?: string; }) {
     const shown = tabs.filter(t => t[1] != null) as [string, ComponentType<any>, ComponentType<IconProps>][];
-    const [current, setCurrent] = useState(shown[0][0]);
+    const [current, setCurrent] = useState(initialTab && shown.some(tab => tab[0] === initialTab) ? initialTab : shown[0][0]);
     const tabRefs = useRef<HTMLButtonElement[]>([]);
     const currentIndex = Math.max(0, shown.findIndex(t => t[0] === current));
     const Current = shown[currentIndex][1];
@@ -204,7 +209,7 @@ const FoldcordPage = () => <TabbedPage tabs={[
     ["Patch Helper", PatchHelperTab, PatchHelperIcon],
 ]} />;
 
-const AddonsPage = () => <TabbedPage tabs={[
+const AddonsPage = () => <TabbedPage initialTab={preferredAddonTab} tabs={[
     ["Plugins", PluginsPage, PluginsIcon],
     ["Themes", ThemesPage, PaintbrushIcon],
 ]} />;

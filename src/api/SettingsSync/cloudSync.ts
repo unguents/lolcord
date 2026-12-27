@@ -122,6 +122,8 @@ async function applyDownloads(downloads: SyncResponse["downloads"]) {
                 const mergedEntries = mergeProfileSetsDataStoreEntries(localEntries, entries);
                 needsUpload ||= JSON.stringify(mergedEntries) !== JSON.stringify(entries);
                 await DataStore.setMany(mergedEntries);
+                if (typeof window !== "undefined")
+                    window.dispatchEvent(new Event("lolcord-profile-sets-updated"));
                 settingsChanged = true;
             } catch (e) {
                 logger.error("Failed to apply dataStore download", e);

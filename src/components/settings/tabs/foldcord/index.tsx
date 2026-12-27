@@ -214,7 +214,7 @@ function TabbedPage({ tabs, initialTab }: { tabs: SubTab[]; initialTab?: string;
                         role="tab"
                         aria-label={name}
                         aria-selected={index === currentIndex}
-                        aria-controls={`lolcord-tabpanel-${index}`}
+                        aria-controls="lolcord-tabpanel"
                         tabIndex={index === currentIndex ? 0 : -1}
                         className={cl("seg-item", { "seg-active": name === current })}
                         onClick={() => setCurrent(name)}
@@ -228,7 +228,7 @@ function TabbedPage({ tabs, initialTab }: { tabs: SubTab[]; initialTab?: string;
             <div
                 className={cl("page")}
                 key={current}
-                id={`lolcord-tabpanel-${currentIndex}`}
+                id="lolcord-tabpanel"
                 role="tabpanel"
                 aria-labelledby={`lolcord-tab-${currentIndex}`}
                 tabIndex={0}

@@ -55,15 +55,15 @@ function contentFingerprint(preset: Preset) {
 }
 
 export function prepareProfileSetsForSave(
-    current: Preset[],
-    previous: Preset[] = [],
+    current: any[],
+    previous: any[] = [],
     tombstones: Tombstones = {},
     now = Date.now()
 ): { presets: Preset[]; tombstones: Tombstones; } {
     const previousById = new Map(
         previous.filter(p => p.__lolcordSync?.id).map(p => [p.__lolcordSync!.id, p])
     );
-    const next = current.map((preset, index) => {
+    const next = current.map(preset => {
         const id = preset.__lolcordSync?.id ?? stableId(preset);
         const old = previousById.get(id);
         const changed = old && JSON.stringify(withoutSyncMetadata(old)) !== JSON.stringify(withoutSyncMetadata(preset));

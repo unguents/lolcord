@@ -498,6 +498,8 @@ const runAutomaticCloudSync = debounce(async () => {
 }, 5_000);
 
 export function scheduleCloudSettingsSync() {
+    // A pull-only or manual device must not immediately pull over the local edit.
+    if (!shouldCloudSync("push")) return;
     markLocalSettingsDirty();
     if (typeof navigator === "undefined" || navigator.onLine)
         runAutomaticCloudSync();

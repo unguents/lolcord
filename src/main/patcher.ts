@@ -24,7 +24,7 @@ import { RendererSettings } from "./settings";
 import { patchTrayMenu } from "./trayMenu";
 import { DATA_DIR, IS_VANILLA } from "./utils/constants";
 
-console.log("[Foldcord] Starting up...");
+console.log("[Lolcord] Starting up...");
 
 // Our injector file at app/index.js
 const injectorPath = require.main!.filename;
@@ -52,7 +52,7 @@ if (!IS_VANILLA) {
         try {
             require("./hostUpdateHook").installHostUpdateHook();
         } catch (err) {
-            console.error("[Foldcord] Failed to install host update hook", err);
+            console.error("[Lolcord] Failed to install host update hook", err);
         }
     }
 
@@ -156,8 +156,8 @@ if (!IS_VANILLA) {
     process.env.DATA_DIR = DATA_DIR;
     if (settings.plugins?.NoTrack?.disableStackDumping !== false) process.env.ELECTRON_ENABLE_STACK_DUMPING = "true";
 } else {
-    console.log("[Foldcord] Running in vanilla mode. Not loading Foldcord");
+    console.log("[Lolcord] Running in vanilla mode. Not loading Lolcord");
 }
 
-console.log("[Foldcord] Loading original Discord app.asar");
+console.log("[Lolcord] Loading original Discord app.asar");
 require(require.main!.filename);

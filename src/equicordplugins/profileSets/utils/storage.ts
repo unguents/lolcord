@@ -10,6 +10,8 @@ import { Logger } from "@utils/Logger";
 import { ProfilePreset } from "@vencord/discord-types";
 import { UserStore } from "@webpack/common";
 
+import { getProfileSetTombstoneKey, prepareProfileSetsForSave } from "./sync";
+
 const logger = new Logger("ProfilePresets");
 const LEGACY_PRESETS_KEY = "ProfileDataset";
 const MAIN_PRESETS_KEY = "ProfilePresets_v2_Main";
@@ -47,7 +49,17 @@ export async function loadPresets(section: PresetSection) {
         activeScopeKey = key;
         const stored = await DataStore.get(key);
         if (stored && Array.isArray(stored)) {
-            resetPresets(stored);
+            const hasSyncMetadata = stored.every(preset => preset?.__lolcordSync?.id);
+            if (hasSyncMetadata) {
+                resetPresets(stored);
+            } else {
+                const tombstones = await DataStore.get<Record<string, number>>(getProfileSetTombstoneKey(userId)) ?? {};
+                const prepared = prepareProfileSetsForSave(stored, [], tombstones);
+                resetPresets(prepared.presets);
+                await DataStore.set(key, prepared.presets);
+                await DataStore.set(getProfileSetTombstoneKey(userId), prepared.tombstones);
+                scheduleCloudSettingsSync();
+            }
             return;
         }
 
@@ -59,8 +71,10 @@ export async function loadPresets(section: PresetSection) {
                 ? legacyStored
                 : (Array.isArray(legacyBaseStored) ? legacyBaseStored : null);
             if (legacyToUse) {
-                resetPresets(legacyToUse);
-                await DataStore.set(key, legacyToUse);
+                const prepared = prepareProfileSetsForSave(legacyToUse);
+                resetPresets(prepared.presets);
+                await DataStore.set(key, prepared.presets);
+                await DataStore.set(getProfileSetTombstoneKey(userId), prepared.tombstones);
                 scheduleCloudSettingsSync();
                 await DataStore.del(legacyKey);
                 await DataStore.del(LEGACY_PRESETS_KEY);
@@ -80,7 +94,12 @@ export async function savePresetsData(section?: PresetSection) {
         const currentUser = UserStore.getCurrentUser();
         const userId = currentUser!.id;
         const key = section ? getPresetsKey(section, userId) : activeScopeKey!;
-        await DataStore.set(key, presets);
+        const previous = await DataStore.get<ProfilePresetEx[]>(key);
+        const tombstones = await DataStore.get<Record<string, number>>(getProfileSetTombstoneKey(userId)) ?? {};
+        const prepared = prepareProfileSetsForSave(presets, Array.isArray(previous) ? previous : [], tombstones);
+        resetPresets(prepared.presets);
+        await DataStore.set(key, prepared.presets);
+        await DataStore.set(getProfileSetTombstoneKey(userId), prepared.tombstones);
         scheduleCloudSettingsSync();
     } catch (err) {
         logger.error("Failed to save presets", err);

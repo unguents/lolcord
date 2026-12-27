@@ -16,6 +16,7 @@ import { deflateSync, inflateSync } from "fflate";
 
 import { deauthorizeCloud, getCloudAuth, getCloudUrl } from "./cloudSetup";
 import { exportSettings, importSettings } from "./offline";
+import { mergeProfileSetsDataStoreEntries } from "../../equicordplugins/profileSets/utils/sync";
 import { ManifestEntry, SyncRequest, SyncResponse } from "./types";
 
 const logger = new Logger("SettingsSync:Cloud", "#39b7e0");
@@ -95,9 +96,10 @@ async function buildLocalData(): Promise<Map<string, Uint8Array>> {
 }
 
 async function applyDownloads(downloads: SyncResponse["downloads"]) {
-    if (downloads.length === 0) return false;
+    if (downloads.length === 0) return { settingsChanged: false, needsUpload: false };
 
     let settingsChanged = false;
+    let needsUpload = false;
     const decoder = new TextDecoder();
 
     for (const dl of downloads) {
@@ -115,8 +117,11 @@ async function applyDownloads(downloads: SyncResponse["downloads"]) {
             settingsChanged = true;
         } else if (dl.key === "dataStore") {
             try {
-                const entries = JSON.parse(text);
-                await DataStore.setMany(entries);
+                const entries = JSON.parse(text) as [IDBValidKey, any][];
+                const localEntries = await DataStore.entries<IDBValidKey, any>();
+                const mergedEntries = mergeProfileSetsDataStoreEntries(localEntries, entries);
+                needsUpload ||= JSON.stringify(mergedEntries) !== JSON.stringify(entries);
+                await DataStore.setMany(mergedEntries);
                 settingsChanged = true;
             } catch (e) {
                 logger.error("Failed to apply dataStore download", e);
@@ -132,7 +137,7 @@ async function applyDownloads(downloads: SyncResponse["downloads"]) {
         }
     }
 
-    return settingsChanged;
+    return { settingsChanged, needsUpload };
 }
 
 function handleAuthFailure() {
@@ -233,7 +238,7 @@ async function putV2(manual?: boolean) {
     for (const err of response.errors)
         logger.error(`Sync error for ${err.key}: ${err.error}`);
 
-    const hadDownloads = await applyDownloads(response.downloads);
+    const { settingsChanged: hadDownloads, needsUpload } = await applyDownloads(response.downloads);
     await saveLocalManifest(response.server_manifest);
 
     PlainSettings.cloud.settingsSyncVersion = Date.now();
@@ -254,6 +259,7 @@ async function putV2(manual?: boolean) {
     }
 
     delete localStorage.Vencord_settingsDirty;
+    if (needsUpload) markLocalSettingsDirty();
 }
 
 async function getV2(shouldNotify: boolean, force: boolean) {
@@ -276,7 +282,7 @@ async function getV2(shouldNotify: boolean, force: boolean) {
         return false;
     }
 
-    const settingsChanged = await applyDownloads(response.downloads);
+    const { settingsChanged, needsUpload } = await applyDownloads(response.downloads);
     await saveLocalManifest(response.server_manifest);
 
     PlainSettings.cloud.settingsSyncVersion = Date.now();
@@ -296,6 +302,7 @@ async function getV2(shouldNotify: boolean, force: boolean) {
         });
 
     delete localStorage.Vencord_settingsDirty;
+    if (needsUpload) markLocalSettingsDirty();
     return true;
 }
 

@@ -6,7 +6,7 @@
 
 import "./styles.css";
 
-import { plugins } from "@api/PluginManager";
+import { isPluginEnabled, plugins } from "@api/PluginManager";
 import { Settings, useSettings } from "@api/Settings";
 import { FolderIcon, LogIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PluginsIcon, RestartIcon, UpdaterIcon } from "@components/Icons";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
@@ -74,7 +74,7 @@ function AddonTile({ title, count, sub, onClick, icon }: { title: string; count:
 function HomeTab() {
     const { enabledThemes, enabledThemeLinks } = useSettings(["enabledThemes", "enabledThemeLinks", "plugins.*"]);
     const userFacing = listablePlugins();
-    const enabledCount = userFacing.filter(p => Settings.plugins[p.name]?.enabled).length;
+    const enabledCount = userFacing.filter(p => isPluginEnabled(p.name)).length;
 
     return (
         <SettingsTab>
@@ -105,7 +105,7 @@ function HomeTab() {
                 {FEATURED.map(f => {
                     const plugin = plugins[f.name];
                     if (!plugin) return null;
-                    const on = !!Settings.plugins[f.name]?.enabled;
+                    const on = isPluginEnabled(f.name);
                     return (
                         <button type="button" key={f.name} className={cl("feat", { "feat-on": on })} onClick={() => openPluginModal(plugin)}>
                             <span className={cl("feat-dot")} />

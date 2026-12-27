@@ -20,7 +20,8 @@ import ThemesTab from "../themes";
 
 const cl = classNameFactory("fc-addons-");
 
-type Sort = "name" | "enabled";
+type PluginSort = "name" | "enabled" | "favorite";
+type ThemeSort = "name" | "enabled";
 
 const uniqueTags = (values: Array<string[] | undefined>) => [...new Set(values.flatMap(tags => tags ?? []).map(tag => tag.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
@@ -73,7 +74,7 @@ function LoadMore({ onVisible }: { onVisible(): void; }) {
 export function PluginsPage() {
     useSettings(["plugins.*"]);
     const [query, setQuery] = useState("");
-    const [sort, setSort] = useState<Sort>("name");
+    const [sort, setSort] = useState<PluginSort>("name");
     const [category, setCategory] = useState("all");
     const [status, setStatus] = useState<"all" | "enabled" | "disabled">("all");
     const [grid, setGrid] = useState(false);
@@ -90,7 +91,9 @@ export function PluginsPage() {
         .filter(p => (status === "all" || isPluginEnabled(p.name) === (status === "enabled")) && (category === "all" || p.tags?.some(tag => tag === category)) && (!q || (p.displayName || p.name).toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.tags?.some(t => t.toLowerCase().includes(q))))
         .sort((a, b) => sort === "enabled"
             ? Number(isPluginEnabled(b.name)) - Number(isPluginEnabled(a.name)) || (a.displayName || a.name).localeCompare(b.displayName || b.name)
-            : (a.displayName || a.name).localeCompare(b.displayName || b.name));
+            : sort === "favorite"
+                ? Number(!!Settings.plugins[b.name]?.isFavorite) - Number(!!Settings.plugins[a.name]?.isFavorite) || (a.displayName || a.name).localeCompare(b.displayName || b.name)
+                : (a.displayName || a.name).localeCompare(b.displayName || b.name));
 
     const onRestartNeeded = () => promptToRestart("reload", { subtitle: "Reload Discord to finish turning this plugin on or off." });
 
@@ -129,9 +132,10 @@ export function PluginsPage() {
                     </label>
                     <label className={cl("select")}>
                         Sort by:
-                        <select value={sort} onChange={e => setSort(e.currentTarget.value as Sort)}>
+                        <select value={sort} onChange={e => setSort(e.currentTarget.value as PluginSort)}>
                             <option value="name">Name</option>
                             <option value="enabled">Enabled first</option>
+                            <option value="favorite">Favorites first</option>
                         </select>
                     </label>
                     <div className={cl("views")}>
@@ -285,7 +289,7 @@ export function ThemesPage() {
     const [themesError, setThemesError] = useState("");
     const [themesLoading, setThemesLoading] = useState(false);
     const [query, setQuery] = useState("");
-    const [sort, setSort] = useState<Sort>("name");
+    const [sort, setSort] = useState<ThemeSort>("name");
     const [category, setCategory] = useState("all");
     const [status, setStatus] = useState<"all" | "enabled" | "disabled">("all");
     const [grid, setGrid] = useState(false);
@@ -450,7 +454,7 @@ export function ThemesPage() {
                     </label>}
                     <label className={cl("select")}>
                         Sort by:
-                        <select value={sort} onChange={e => setSort(e.currentTarget.value as Sort)}>
+                        <select value={sort} onChange={e => setSort(e.currentTarget.value as ThemeSort)}>
                             <option value="name">Name</option>
                             <option value="enabled">{mode === "browse" ? "Most downloaded" : "Enabled first"}</option>
                         </select>

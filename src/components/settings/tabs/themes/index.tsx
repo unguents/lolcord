@@ -225,8 +225,15 @@ function ThemesTab() {
         e.stopPropagation();
         e.preventDefault();
 
-        if (!e.currentTarget?.files?.length) return;
-        await doUploadThemes(e.currentTarget.files);
+        const input = e.currentTarget;
+        if (!input.files?.length) return;
+
+        try {
+            await doUploadThemes(input.files);
+        } finally {
+            // Let users select the same stylesheet again after editing it.
+            input.value = "";
+        }
     }
 
     function useDropFile() {
